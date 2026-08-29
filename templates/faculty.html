@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2">
+    <!-- Header -->
+    <div class="mb-4">
+        <h2>👨‍🏫 Faculty Portal Dashboard</h2>
+        <p class="text-muted">Create exams, manage questions, and monitor real-time proctoring security metrics.</p>
+    </div>
+
+    <!-- Dashboard Cards Grid (4 columns) -->
+    <div class="row g-4 mb-5">
+        <!-- Total Exams Card -->
+        <div class="col-md-6 col-lg-3">
+            <a href="#savedExams" class="text-decoration-none">
+                <div class="card window-premium window-slate p-4 h-100 d-flex flex-column justify-content-between card-hover animate-fade-in">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Total Exams</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ exams|length }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-journal-text" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                    <div class="text-white-50 small">Exams in database</div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Create Exam Card -->
+        <div class="col-md-6 col-lg-3">
+            <a href="{{ url_for('create_exam') }}" class="text-decoration-none">
+                <div class="card window-premium window-emerald p-4 h-100 d-flex flex-column justify-content-between card-hover animate-fade-in">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Setup Exam</h6>
+                            <h2 class="fw-bold mb-0 text-white">New</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-plus-circle" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                    <span class="btn btn-light btn-sm w-100 py-1 fw-bold btn-pill text-success shadow-sm">
+                        + Create Exam
+                    </span>
+                </div>
+            </a>
+        </div>
+
+        <!-- View Reports Card -->
+        <div class="col-md-6 col-lg-3">
+            <a href="{{ url_for('analytics') }}" class="text-decoration-none">
+                <div class="card window-premium window-indigo p-4 h-100 d-flex flex-column justify-content-between card-hover animate-fade-in">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Reports</h6>
+                            <h2 class="fw-bold mb-0 text-white">Stats</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-bar-chart" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                    <span class="btn btn-light btn-sm w-100 py-1 fw-bold btn-pill text-primary shadow-sm">
+                        View Analytics
+                    </span>
+                </div>
+            </a>
+        </div>
+
+        <!-- Violations Card -->
+        <div class="col-md-6 col-lg-3">
+            <a href="#intrusionAlerts" class="text-decoration-none">
+                <div class="card window-premium window-crimson p-4 h-100 d-flex flex-column justify-content-between card-hover animate-fade-in">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Proctoring</h6>
+                            <h2 class="fw-bold mb-0 text-white">Security</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-exclamation-triangle" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                    <span class="btn btn-light btn-sm w-100 py-1 fw-bold btn-pill text-danger shadow-sm">
+                        View Alerts
+                    </span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Live Proctoring Intrusion Alerts Window (Separate Window) -->
+    <div class="card window-premium window-crimson mb-5" id="intrusionAlerts">
+        <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3 d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold mb-0 text-white"><i class="bi bi-shield-slash"></i> Live Proctoring Intrusion Alerts (Multi-Face/Mismatch)</h4>
+            <span class="badge bg-white text-danger fw-semibold">Real-Time Detection</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive bg-transparent text-white">
+                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                    <thead>
+                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                            <th class="ps-4">Student Details</th>
+                            <th>Class Context</th>
+                            <th>Incident Type</th>
+                            <th>Details Logged</th>
+                            <th>Time</th>
+                            <th class="pe-4" style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set ns = namespace(count=0) %}
+                        {% for v in recent_violations %}
+                            {% if v.violation_type in ['face_mismatch', 'multiple_faces', 'mobile_detected'] or 'multiple' in v.details.lower() or 'mismatch' in v.details.lower() %}
+                            {% set ns.count = ns.count + 1 %}
+                            <tr class="border-bottom border-white border-opacity-5">
+                                <td class="ps-4 py-3">
+                                    <strong class="text-white">{{ v.student.name }}</strong><br>
+                                    <small class="text-white-50" style="font-size: 0.8rem;">{{ v.student.email }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark fs-8">Class: {{ v.student.class_name if v.student.class_name else 'N/A' }}</span><br>
+                                    <small class="text-white-50" style="font-size: 0.8rem;">Subject: {{ v.exam.subject }}</small>
+                                </td>
+                                <td>
+                                    {% if v.violation_type == 'mobile_detected' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-phone-fill"></i> Mobile Intrusion</span>
+                                    {% elif v.violation_type == 'face_mismatch' %}
+                                    <span class="badge bg-danger"><i class="bi bi-person-bounding-box"></i> Face Mismatch</span>
+                                    {% else %}
+                                    <span class="badge bg-dark text-white"><i class="bi bi-people-fill"></i> Multiple Faces</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-white fw-medium" style="font-size: 0.9rem;">{{ v.details }}</span>
+                                </td>
+                                <td class="text-white-50 small">
+                                    {{ v.timestamp.strftime('%I:%M:%S %p') }}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <form action="{{ url_for('delete_violation', violation_id=v.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this violation log?');">
+                                        <button type="submit" class="btn btn-sm btn-light text-danger fw-bold btn-pill px-2.5 py-1 shadow-sm">
+                                            <i class="bi bi-trash-fill"></i> Clear
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endif %}
+                        {% endfor %}
+                        {% if ns.count == 0 %}
+                        <tr>
+                          <td colspan="6" class="text-center py-5 text-white-50">
+                              <i class="bi bi-shield-check fs-2 mb-2 d-block"></i>
+                              No live intrusion detections logged yet. Background monitoring clean!
+                          </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Exams List -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4" id="savedExams">
+        <h3 class="fw-bold text-secondary-emphasis mb-0"><i class="bi bi-file-earmark-text text-primary"></i> Active & Saved Exams</h3>
+        
+        <!-- Search Box -->
+        <div class="position-relative" style="max-width: 320px; width: 100%;">
+            <input
+                type="text"
+                id="searchExam"
+                class="form-control ps-5"
+                placeholder="Search Exam title or subject...">
+            <i class="bi bi-search position-absolute text-muted" style="left: 1.25rem; top: 50%; transform: translateY(-50%);"></i>
+        </div>
+    </div>
+
+    <!-- Exam Cards Grid -->
+    <div class="row g-4">
+        {% for exam in exams %}
+        <div class="col-md-6 col-xl-4 exam-card mb-4">
+            {% set estatus = exam.get_status() %}
+            {% if exam.status == 'draft' %}
+                {% set win_class = 'window-slate' %}
+                {% set text_class = 'text-white' %}
+            {% elif estatus == 'active' %}
+                {% set win_class = 'window-emerald' %}
+                {% set text_class = 'text-white' %}
+            {% elif estatus == 'upcoming' %}
+                {% set win_class = 'window-royal' %}
+                {% set text_class = 'text-white' %}
+            {% else %}
+                {% set win_class = 'window-indigo' %}
+                {% set text_class = 'text-white' %}
+            {% endif %}
+            
+            <div class="card window-premium {{ win_class }} h-100">
+                <div class="card-body d-flex flex-column p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h4 class="fw-bold text-white mb-0">{{ exam.title }}</h4>
+                        
+                        <!-- Status Badge -->
+                        {% if exam.status == 'draft' %}
+                            <span class="badge bg-warning text-dark px-3 py-1.5 fw-bold">Draft</span>
+                        {% elif estatus == 'active' %}
+                            <span class="badge bg-white text-success px-3 py-1.5 fw-bold">Active Now</span>
+                        {% elif estatus == 'upcoming' %}
+                            <span class="badge bg-white text-primary px-3 py-1.5 fw-bold">Upcoming</span>
+                        {% else %}
+                            <span class="badge bg-white text-dark px-3 py-1.5 fw-bold">Ended</span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="text-white small mb-3" style="opacity: 0.85;">Subject: <strong class="text-white">{{ exam.subject }}</strong></p>
+                    
+                    <div class="bg-white bg-opacity-10 rounded-3 p-3 mb-4 flex-grow-1 text-white">
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">Exam Date:</span>
+                            <span class="fw-bold text-white">{{ exam.date }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">Active Frame:</span>
+                            <span class="fw-bold text-white">{{ exam.start_time.strftime("%I:%M %p") if exam.start_time else "Not Set" }} - {{ exam.end_time.strftime("%I:%M %p") if exam.end_time else "Not Set" }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">Duration:</span>
+                            <span class="fw-bold text-white">{{ exam.duration }} Minutes</span>
+                        </div>
+                        <div class="d-flex justify-content-between small text-white">
+                            <span style="opacity: 0.8;">Proctoring:</span>
+                            <span class="fw-bold">
+                                {% if exam.camera_enabled %}
+                                <span class="text-white"><i class="bi bi-camera-video-fill text-white"></i> AI Active</span>
+                                {% else %}
+                                <span class="text-white-50"><i class="bi bi-camera-video-off"></i> Disabled</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-2 mt-auto">
+                        <a href="{{ url_for('questions', exam_id=exam.id) }}" class="btn btn-light btn-sm w-100 fw-bold text-dark shadow-sm">
+                            <i class="bi bi-journal-plus"></i> Manage Questions
+                        </a>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('edit_exam', exam_id=exam.id) }}" class="btn btn-outline-light btn-sm w-50 fw-bold">
+                                <i class="bi bi-pencil-square"></i> Edit Time
+                            </a>
+                            <a href="{{ url_for('delete_exam', exam_id=exam.id) }}" class="btn btn-danger btn-sm w-50 fw-bold text-white"
+                               onclick="return confirm('Are you sure you want to delete this exam? All related results and violations will be wiped.');">
+                                <i class="bi bi-trash"></i> Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-warning rounded-3 shadow-sm py-4 text-center">
+                <i class="bi bi-info-circle fs-3 mb-2 d-block"></i>
+                No exams created yet. Click <strong>+ Create Exam</strong> to set up a new test sheet!
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Search Script -->
+<script>
+document.getElementById("searchExam").addEventListener("keyup", function () {
+    let value = this.value.toLowerCase();
+    let cards = document.querySelectorAll(".exam-card");
+    cards.forEach(function(card) {
+        if (card.innerText.toLowerCase().includes(value)) {
+            card.style.display = "";
+        } else {
+            card.style.display = "none";
+        }
+    });
+});
+</script>
+{% endblock %}

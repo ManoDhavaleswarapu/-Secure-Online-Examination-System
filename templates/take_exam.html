@@ -1,0 +1,1005 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-2">
+    <div class="row">
+        <!-- ================= EXAM AREA ================= -->
+        <div class="col-lg-8 offset-lg-2 col-md-10 offset-md-1 col-12">
+            
+            <!-- Exam Header -->
+            <div class="card shadow-sm p-4 mb-4">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <h2 class="fw-bold mb-1 text-secondary-emphasis">{{ exam.title }}</h2>
+                        <span class="text-muted">Subject: <strong>{{ exam.subject }}</strong> | Duration: <strong>{{ exam.duration }} mins</strong></span>
+                    </div>
+                    <div class="text-end">
+                        <h4 class="text-danger fw-bold mb-0">
+                            <i class="bi bi-clock-history"></i> <span id="timer">00:00</span>
+                        </h4>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="mt-4">
+                    <div class="d-flex justify-content-between mb-1 small text-muted">
+                        <span>Progress Tracker</span>
+                        <span id="progressText">Question 1 / {{ questions|length }}</span>
+                    </div>
+                    <div class="progress-bar-premium">
+                        <div class="progress-bar-premium-inner" id="progressInner" style="width: 0%;"></div>
+                    </div>
+                </div>
+                
+                <!-- State Diagnostics Panel -->
+                <div class="alert alert-dark py-1 px-3 mt-3 mb-0 d-flex justify-content-between align-items-center" id="examDiagnostics" style="font-size: 0.8rem; font-family: monospace; border: 1px solid #444; background: #1E293B; color: #38BDF8;">
+                    <span>⚙️ Diagnostics: Loading...</span>
+                </div>
+            </div>
+
+            <!-- Face Registration Panel -->
+            {% if exam.camera_enabled %}
+            <div id="registrationPanel" class="card shadow p-4 mb-4 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle p-3 mb-3" style="width: 60px; height: 60px;">
+                    <i class="bi bi-person-bounding-box fs-3"></i>
+                </div>
+                <h3 class="fw-bold text-secondary-emphasis mb-3">Identity Verification & Face Scan</h3>
+                <p class="text-muted mx-auto" style="max-width: 500px;">
+                    This exam is proctored. Align your face inside the box, ensure your face is well-lit, and click <strong>Register My Face</strong>.
+                </p>
+                
+                <div class="mx-auto my-4 shadow-sm" style="width: 320px; height: 240px; position: relative; border: 3px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; background: #1E293B;">
+                    <video id="registrationVideo" width="320" height="240" autoplay muted playsinline style="transform: scaleX(-1); object-fit: cover;"></video>
+                    <div id="loadingModelsSpinner" class="position-absolute top-50 start-50 translate-middle text-white fw-bold text-center" style="width: 90%;">
+                        <div class="spinner-border text-primary mb-2" role="status"></div><br>
+                        Loading Proctoring Models...
+                    </div>
+                </div>
+                
+                <div id="registrationStatus" class="alert alert-info py-2 my-2 d-inline-block shadow-sm">Initializing webcam...</div>
+                
+                <div class="mt-3">
+                    <button type="button" id="btnRegisterFace" class="btn btn-primary btn-lg px-5 btn-pill" disabled>
+                        Register My Face
+                    </button>
+            </div>
+            {% endif %}
+
+            <!-- Non-Camera Start Panel -->
+            {% if not exam.camera_enabled %}
+            <div id="fullscreenLaunchPanel" class="card shadow p-4 mb-4 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle p-3 mb-3" style="width: 60px; height: 60px;">
+                    <i class="bi bi-shield-lock-fill fs-3"></i>
+                </div>
+                <h3 class="fw-bold text-secondary-emphasis mb-3">Secure Exam Session Initializer</h3>
+                <p class="text-muted mx-auto" style="max-width: 500px;">
+                    This examination requires full-screen security mode to start. Click the button below to launch the exam paper.
+                </p>
+                <div class="mt-3">
+                    <button type="button" id="btnStartExamNoCam" class="btn btn-primary btn-lg px-5 btn-pill" onclick="startExamNoCamera()">
+                        Launch Exam (Full Screen)
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Exam Questions Form -->
+            <form method="POST" id="examForm" class="d-none">
+                {% if questions|length == 0 %}
+                <div class="card shadow p-5 text-center my-3">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning rounded-circle p-3 mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-exclamation-triangle-fill fs-3"></i>
+                    </div>
+                    <h4 class="fw-bold text-secondary-emphasis mb-2">No Questions Available</h4>
+                    <p class="text-muted mx-auto mb-4" style="max-width: 480px;">
+                        This secure examination paper does not contain any questions yet. Please notify your course instructor or department coordinator.
+                    </p>
+                    <div>
+                        <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-primary btn-pill px-4">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% for q in questions %}
+                <div class="card shadow-sm p-4 mb-4 question" style="{% if not loop.first %}display:none{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-primary">Question {{ loop.index }} of {{ questions|length }}</span>
+                        <span class="text-muted small">Single Answer</span>
+                    </div>
+
+                    <h4 class="fw-bold mb-4 text-secondary-emphasis">{{ q.question }}</h4>
+
+                    <!-- ================= MCQ OPTIONS ================= -->
+                    {% if q.type == "MCQ" %}
+                        <div class="d-flex flex-column gap-2 mb-4">
+                            {% for option in [q.option1, q.option2, q.option3, q.option4] %}
+                            <label class="exam-choice-card d-flex align-items-center" for="opt_{{ q.id }}_{{ loop.index0 }}">
+                                <input class="form-check-input mt-0" type="radio" name="q{{ q.id }}" value="{{ option }}" id="opt_{{ q.id }}_{{ loop.index0 }}" onchange="highlightChoiceCard(this)" style="min-width: 18px; min-height: 18px; margin-right: 0.75rem;">
+                                <span class="fw-medium text-secondary-emphasis choice-text">{{ option }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+
+                    <!-- ================= TRUE/FALSE ================= -->
+                    {% elif q.type == "True/False" %}
+                        <div class="d-flex flex-column gap-2 mb-4">
+                            <label class="exam-choice-card d-flex align-items-center" for="opt_{{ q.id }}_true">
+                                <input class="form-check-input mt-0" type="radio" name="q{{ q.id }}" value="True" id="opt_{{ q.id }}_true" onchange="highlightChoiceCard(this)" style="min-width: 18px; min-height: 18px; margin-right: 0.75rem;">
+                                <span class="fw-medium text-secondary-emphasis choice-text">True</span>
+                            </label>
+                            <label class="exam-choice-card d-flex align-items-center" for="opt_{{ q.id }}_false">
+                                <input class="form-check-input mt-0" type="radio" name="q{{ q.id }}" value="False" id="opt_{{ q.id }}_false" onchange="highlightChoiceCard(this)" style="min-width: 18px; min-height: 18px; margin-right: 0.75rem;">
+                                <span class="fw-medium text-secondary-emphasis choice-text">False</span>
+                            </label>
+                        </div>
+
+                    <!-- ================= DESCRIPTION ================= -->
+                    {% else %}
+                        <div class="mb-4">
+                            <textarea class="form-control" rows="6" name="q{{ q.id }}" placeholder="Type your descriptive response here..." style="border-radius: var(--radius-md);" oninput="highlightChoiceCard(this)"></textarea>
+                        </div>
+                    {% endif %}
+
+                    <hr class="text-muted opacity-25">
+
+                    <!-- Actions -->
+                    <div class="d-flex justify-content-between">
+                        {% if not loop.first %}
+                        <button type="button" class="btn btn-outline-secondary" onclick="previousQuestion()">
+                            <i class="bi bi-chevron-left"></i> Previous
+                        </button>
+                        {% else %}
+                        <div></div>
+                        {% endif %}
+
+                        {% if not loop.last %}
+                        <button type="button" class="btn btn-primary" onclick="nextQuestion()">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                        {% else %}
+                        <button type="submit" class="btn btn-success px-4" onclick="confirmSubmission(event)">
+                            <i class="bi bi-check-circle"></i> Submit Exam
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </form>
+        </div>
+
+        <!-- Floating Active Proctor Camera Preview with Minimize Option -->
+        {% if exam.camera_enabled %}
+        <div id="floatingProctorCard" class="floating-proctor-card" style="display: none !important;">
+            <div class="card-header bg-dark py-2 px-3 d-flex justify-content-between align-items-center border-bottom border-secondary text-white" style="font-size: 0.85rem; font-weight: 600;">
+                <span class="text-danger d-flex align-items-center gap-1">
+                    <span class="spinner-grow spinner-grow-sm" role="status" style="width: 8px; height: 8px; color: var(--color-danger);"></span> REC
+                </span>
+                <button type="button" id="btnMinMaxProctor" class="btn btn-link text-white-50 p-0 m-0 border-0" onclick="toggleFloatingProctor()" style="text-decoration: none; font-size: 1.15rem; line-height: 1;">
+                    &minus;
+                </button>
+            </div>
+            <div id="floatingProctorBody" class="p-2 bg-dark">
+                <div class="mx-auto rounded-3" style="width: 200px; height: 150px; position: relative; overflow: hidden; background: #000; border: 1px solid #444;">
+                    <video id="video" width="200" height="150" autoplay muted playsinline style="transform: scaleX(-1); object-fit: cover; width: 100%; height: 100%;"></video>
+                    <canvas id="proctorCanvas" width="200" height="150" style="display: none;"></canvas>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Fullscreen Warning Screen Blockade Overlay -->
+    <div id="fullscreenWarningOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.98); z-index: 10500; align-items: center; justify-content: center; flex-direction: column; color: #FFFFFF;">
+        <div class="card p-5 text-center bg-dark border border-secondary" style="max-width: 500px; width: 90%; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+            <i class="bi bi-fullscreen-exit text-danger display-1 mb-4 animate-pulse" style="font-size: 4.5rem;"></i>
+            <h3 class="fw-bold text-white mb-3">Fullscreen Mode Required</h3>
+            <p class="text-white-50 mb-4" style="line-height: 1.6;">
+                Exiting fullscreen mode during this examination is a proctoring security violation. This action has been logged in the system records. Please click the button below to return to fullscreen and resume the exam.
+            </p>
+            <button type="button" class="btn btn-light btn-pill fw-bold text-primary py-2.5 px-4 shadow-sm" onclick="reEnterFullScreen()">
+                <i class="bi bi-fullscreen me-1"></i> Re-enter Fullscreen
+            </button>
+        </div>
+    </div>
+
+    <!-- Copy Block Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 11000;">
+        <div id="copyToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-bold">
+                    <i class="bi bi-shield-lock me-2"></i> Copying/Pasting text is disabled during the examination!
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Proctoring and face-api scripts -->
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+// ================= DIAGNOSTIC ERROR TRACKING (DISPLAY ON SCREEN) =================
+window.addEventListener('error', function(event) {
+    console.error("Captured global error:", event);
+    alert("❌ JavaScript Error: " + event.message + "\nLine: " + event.lineno + "\nSource: " + event.filename.split('/').pop());
+});
+window.addEventListener('unhandledrejection', function(event) {
+    console.error("Captured promise rejection:", event);
+    alert("❌ Promise Rejection: " + event.reason);
+});
+
+// ================= QUESTION NAVIGATION & STATE =================
+let currentQuestion = 0;
+let questions = document.querySelectorAll(".question");
+
+function showQuestion(index) {
+    // Re-query questions dynamically to ensure they are captured after DOM load/changes
+    questions = document.querySelectorAll(".question");
+    console.log("showQuestion running for index:", index, "Total questions in DOM:", questions.length);
+    
+    questions.forEach(function(q, idx) {
+        q.classList.add("d-none");
+        q.classList.remove("d-block");
+        q.style.setProperty("display", "none", "important");
+        
+        // Style navigator buttons (fallback if they exist)
+        let navBtn = document.getElementById("qnav_" + idx);
+        if (navBtn) {
+            let hasAnswer = false;
+            let checkedInput = q.querySelector("input:checked");
+            let textareaVal = q.querySelector("textarea");
+            if (checkedInput && checkedInput.value.trim() !== "") {
+                hasAnswer = true;
+            } else if (textareaVal && textareaVal.value.trim() !== "") {
+                hasAnswer = true;
+            }
+            
+            if (idx === index) {
+                navBtn.className = "btn btn-primary btn-sm";
+            } else if (hasAnswer) {
+                navBtn.className = "btn btn-success btn-sm text-white";
+            } else {
+                navBtn.className = "btn btn-outline-secondary btn-sm";
+            }
+        }
+    });
+
+    if (questions.length > 0 && questions[index]) {
+        questions[index].classList.remove("d-none");
+        questions[index].classList.add("d-block");
+        questions[index].style.setProperty("display", "block", "important");
+        console.log("Successfully displayed question card index:", index);
+    } else {
+        console.warn("Could not display question at index:", index, "Array length:", questions.length);
+    }
+    
+    // Update progress elements
+    let progressText = document.getElementById("progressText");
+    if (progressText && questions.length > 0) {
+        progressText.innerHTML = "Question " + (index + 1) + " / " + questions.length;
+    }
+    
+    let progressInner = document.getElementById("progressInner");
+    if (progressInner && questions.length > 0) {
+        let percent = ((index + 1) / questions.length) * 100;
+        progressInner.style.width = percent + "%";
+    }
+    
+    // Update state diagnostics info
+    let diag = document.getElementById("examDiagnostics");
+    if (diag) {
+        let qCount = questions.length;
+        let formEl = document.getElementById("examForm");
+        let qEl = questions[index];
+        let formDisp = formEl ? window.getComputedStyle(formEl).display : "null";
+        let qActiveDisp = qEl ? window.getComputedStyle(qEl).display : "null";
+        diag.innerHTML = `<span>⚙️ Diagnostics: Questions: <b>${qCount}</b> | Form computed style: <b>"${formDisp}"</b> | Question[${index}] computed style: <b>"${qActiveDisp}"</b></span>`;
+    }
+}
+
+function nextQuestion() {
+    if (questions.length === 0) return;
+    let current = questions[currentQuestion];
+    if (!current) return;
+    let answer = current.querySelector("input:checked, textarea");
+    if (!answer || answer.value.trim() == "") {
+        alert("Please answer this question first");
+        return;
+    }
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        showQuestion(currentQuestion);
+    }
+}
+
+function previousQuestion() {
+    if (questions.length === 0) return;
+    if (currentQuestion > 0) {
+        currentQuestion--;
+        showQuestion(currentQuestion);
+    }
+}
+
+function jumpToQuestion(index) {
+    if (questions.length === 0) return;
+    // Check if previous questions are answered
+    if (index > currentQuestion) {
+        for (let i = currentQuestion; i < index; i++) {
+            let q = questions[i];
+            if (q) {
+                let ans = q.querySelector("input:checked, textarea");
+                if (!ans || ans.value.trim() == "") {
+                    alert("Please answer Question " + (i + 1) + " before proceeding.");
+                    return;
+                }
+            }
+        }
+    }
+    currentQuestion = index;
+    showQuestion(currentQuestion);
+}
+
+function highlightChoiceCard(elem) {
+    if (elem.type === "radio") {
+        // Clear all sibling selected styles
+        let container = elem.closest(".d-flex");
+        if (container) {
+            container.querySelectorAll(".exam-choice-card").forEach(c => c.classList.remove("selected"));
+        }
+        let card = elem.closest(".exam-choice-card");
+        if (card) card.classList.add("selected");
+    }
+    
+    // Refresh question navigator styling
+    showQuestion(currentQuestion);
+}
+
+function confirmSubmission(e) {
+    if (!confirm("Are you sure you want to submit your examination papers?")) {
+        e.preventDefault();
+    }
+}
+
+// ================= WEBCAM DEVICES FILTER (PREFER PHYSICAL CAMERAS OVER VIRTUAL) =================
+async function getWebcamStream() {
+    // 1. Prompt for permission using simple settings
+    let initialStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+    try {
+        // 2. Enumerate devices now that permission is granted
+        let devices = await navigator.mediaDevices.enumerateDevices();
+        let videoDevices = devices.filter(d => d.kind === 'videoinput');
+        
+        if (videoDevices.length > 1) {
+            let physical = videoDevices.find(d => {
+                let label = d.label.toLowerCase();
+                return label.length > 0 && !label.includes('virtual') && !label.includes('obs') && !label.includes('zoom');
+            });
+            
+            if (physical) {
+                // Stop the temporary initial stream tracks
+                initialStream.getTracks().forEach(t => t.stop());
+                
+                // Return physical device stream
+                return await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        deviceId: { exact: physical.deviceId },
+                        width: 320,
+                        height: 240
+                    }
+                });
+            }
+        }
+    } catch (e) {
+        console.warn("webcam diagnostics failed, falling back to default device", e);
+    }
+    return initialStream;
+}
+
+// ================= PROCTORING & TIMER SETUP =================
+let cameraEnabled = {% if exam.camera_enabled %}true{% else %}false{% endif %};
+let registeredFaceDescriptor = null;
+let registrationAttempts = 0;
+let faceWarnings = 0;
+let tabWarnings = 0;
+let consecutiveNoFaceCount = 0; // Typing tolerance counter
+let regStream = null;
+let mainStream = null;
+let proctoringInterval = null;
+let time = {{ exam.duration }} * 60;
+let timerInterval = null;
+
+// AI Object (Mobile) Detector
+let cocoModel = null;
+
+// Initialize GPU-accelerated backend for TensorFlow.js
+if (typeof tf !== 'undefined') {
+    tf.setBackend('webgl')
+      .then(function() { console.log("TensorFlow.js GPU (WebGL) backend active."); })
+      .catch(function(e) { console.warn("WebGL not supported, running on default backend:", e); });
+}
+
+// Initialize face-api, coco-ssd and camera
+if (cameraEnabled) {
+    const MODEL_URL = '/static/models';
+    
+    // Load models
+    Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+    ]).then(function() {
+        let spinner = document.getElementById("loadingModelsSpinner");
+        if (spinner) spinner.classList.add("d-none");
+        
+        let regBtn = document.getElementById("btnRegisterFace");
+        if (regBtn) regBtn.disabled = false;
+        
+        showRegStatus("Proctoring models loaded! Adjust lighting and click Register.", "success");
+    }).catch(function(err) {
+        console.error("Face-api models failed to load:", err);
+        showRegStatus("Failed to load local proctoring models. Please check console errors.", "danger");
+    });
+
+    // Load coco-ssd safely and asynchronously
+    if (typeof cocoSsd !== 'undefined') {
+        cocoSsd.load().then(function(model) {
+            cocoModel = model;
+            console.log("COCO-SSD model loaded successfully. AI Mobile phone detection active.");
+        }).catch(function(err) {
+            console.warn("COCO-SSD model failed to load (offline or CDN blocked). Mobile phone detection disabled.", err);
+        });
+    } else {
+        console.warn("COCO-SSD CDN is blocked or unavailable. Mobile phone detection disabled.");
+    }
+
+    // Start registration webcam
+    getWebcamStream()
+    .then(function(stream){
+        regStream = stream;
+        let regVideo = document.getElementById("registrationVideo");
+        if (regVideo) {
+            regVideo.srcObject = stream;
+            
+            // Redundant backup direct play
+            regVideo.play().catch(function(e){ console.log("Direct play prevented, using loadedmetadata listener", e); });
+            
+            regVideo.addEventListener('loadedmetadata', function() {
+                regVideo.play().catch(function(e) {
+                    console.log("Play failed on registrationVideo", e);
+                });
+            });
+
+            regVideo.addEventListener('error', function() {
+                if (regVideo.error) {
+                    showRegStatus("❌ HTML5 Video Error: " + regVideo.error.message + " (Code: " + regVideo.error.code + ")", "danger");
+                }
+            });
+        }
+    })
+    .catch(function(err){
+        console.error(err);
+        alert("Camera permission is required to take this exam.");
+        showRegStatus("❌ Camera blocked or in use by another app. Please:<br>1. Allow camera permissions in your browser address bar.<br>2. Close any other application using your camera (Zoom, Teams, Discord, etc.) and refresh.<br>3. Access the site via <strong>http://127.0.0.1:5000</strong> or <strong>http://localhost:5000</strong> (browsers block webcams on non-localhost HTTP).", "danger");
+    });
+}
+
+function showRegStatus(msg, type) {
+    let statusDiv = document.getElementById("registrationStatus");
+    if (statusDiv) {
+        statusDiv.className = `alert alert-${type} py-2 my-2 shadow-sm d-inline-block`;
+        statusDiv.innerHTML = msg;
+    }
+}
+
+// Handle face registration click
+if (cameraEnabled) {
+    document.getElementById("btnRegisterFace").addEventListener("click", async function() {
+        let regVideo = document.getElementById("registrationVideo");
+        if (!regVideo) return;
+        
+        showRegStatus("<div class='spinner-border spinner-border-sm me-2' role='status'></div>Scanning face... Keep steady...", "info");
+        
+        try {
+            let detection = await faceapi.detectSingleFace(regVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.5 }))
+                                           .withFaceLandmarks()
+                                           .withFaceDescriptor();
+            
+            if (!detection) {
+                registrationAttempts++;
+                if (registrationAttempts >= 2) {
+                    showRegStatus("❌ No face detected. If you are having camera issues, you can: <button class='btn btn-warning btn-sm ms-2' type='button' onclick='skipFaceRegistration()'>Proceed to Exam (Logs Bypass Warning)</button>", "warning");
+                } else {
+                    showRegStatus("❌ No face detected. Look straight at the camera and try again.", "warning");
+                }
+                return;
+            }
+            
+            registeredFaceDescriptor = detection.descriptor;
+            showRegStatus("✅ Registered! Starting exam...", "success");
+            
+            // Stop registration webcam
+            if (regStream) {
+                regStream.getTracks().forEach(track => track.stop());
+            }
+            
+            // Toggle view
+            let regPanel = document.getElementById("registrationPanel");
+            if (regPanel) {
+                regPanel.classList.add("d-none");
+                regPanel.style.display = "none";
+            }
+            let examFormEl = document.getElementById("examForm");
+            if (examFormEl) {
+                examFormEl.classList.remove("d-none");
+                examFormEl.classList.add("d-block");
+                examFormEl.style.setProperty("display", "block", "important");
+            }
+            
+            // Show floating proctor preview widget
+            let floatCard = document.getElementById("floatingProctorCard");
+            if (floatCard) {
+                floatCard.style.setProperty("display", "block", "important");
+            }
+            
+            // Enter Full Screen Mode
+            requestFullScreen();
+            
+            // Start proctoring and start timer
+            startMainProctoring();
+            startExamTimer();
+            showQuestion(0);
+            
+        } catch (err) {
+            console.error(err);
+            registrationAttempts++;
+            if (registrationAttempts >= 2) {
+                showRegStatus("❌ Error scanning face. If you are having camera issues, you can: <button class='btn btn-warning btn-sm ms-2' type='button' onclick='skipFaceRegistration()'>Proceed to Exam (Logs Bypass Warning)</button>", "warning");
+            } else {
+                showRegStatus("Error scanning face. Please try again.", "danger");
+            }
+        }
+    });
+}
+
+function skipFaceRegistration() {
+    reportViolation("camera_bypass", "Student bypassed face verification registration due to camera detection failure.");
+    
+    // Stop registration webcam
+    if (regStream) {
+        regStream.getTracks().forEach(track => track.stop());
+    }
+    
+    // Set a dummy descriptor so background loop doesn't crash
+    registeredFaceDescriptor = new Float32Array(128);
+    
+    // Toggle view
+    let regPanel = document.getElementById("registrationPanel");
+    if (regPanel) {
+        regPanel.classList.add("d-none");
+        regPanel.style.display = "none";
+    }
+    let examFormEl = document.getElementById("examForm");
+    if (examFormEl) {
+        examFormEl.classList.remove("d-none");
+        examFormEl.classList.add("d-block");
+        examFormEl.style.setProperty("display", "block", "important");
+    }
+    
+    // Show floating proctor preview widget
+    let floatCard = document.getElementById("floatingProctorCard");
+    if (floatCard) {
+        floatCard.style.setProperty("display", "block", "important");
+    }
+    
+    requestFullScreen();
+    
+    // Start proctoring and start timer
+    startMainProctoring();
+    startExamTimer();
+    showQuestion(0);
+}
+
+function startMainProctoring() {
+    getWebcamStream()
+    .then(function(stream){
+        mainStream = stream;
+        let mainVideo = document.getElementById("video");
+        if (mainVideo) {
+            mainVideo.srcObject = stream;
+            // Redundant backup direct play
+            mainVideo.play().catch(function(e){ console.log("Direct play prevented, using loadedmetadata listener", e); });
+            
+            mainVideo.addEventListener('loadedmetadata', function() {
+                mainVideo.play().catch(function(e) {
+                    console.log("Play failed on mainVideo", e);
+                });
+            });
+        }
+        
+        // Start proctoring scanning interval
+        proctoringInterval = setInterval(monitorFaceActivity, 4000);
+    })
+    .catch(function(err){
+        console.error(err);
+        alert("Camera stream failed. Active proctoring camera is required.");
+        reportViolation("camera_disabled", "Webcam access lost or disabled during the exam.");
+    });
+}
+
+let proctorAlternator = true;
+
+async function monitorFaceActivity() {
+    let mainVideo = document.getElementById("video");
+    let proctorCanvas = document.getElementById("proctorCanvas");
+    if (!mainVideo || !proctorCanvas || !registeredFaceDescriptor) return;
+    
+    let ctx = proctorCanvas.getContext('2d');
+    let width = proctorCanvas.width;
+    let height = proctorCanvas.height;
+    
+    // Draw the raw video frame (instant, 0% CPU lag)
+    ctx.drawImage(mainVideo, 0, 0, width, height);
+    
+    if (proctorAlternator) {
+        // CYCLE 1: FACE DETECTION (face-api)
+        proctorAlternator = false; // Toggle to cycle 2
+        
+        let detections = [];
+        try {
+            detections = await faceapi.detectAllFaces(mainVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.5 }))
+                                           .withFaceLandmarks()
+                                           .withFaceDescriptors();
+        } catch (err) {
+            console.error("Proctoring scan error:", err);
+            return;
+        }
+        
+        if (detections.length === 0) {
+            consecutiveNoFaceCount++;
+            if (consecutiveNoFaceCount >= 3) {
+                faceWarnings++;
+                alert("⚠️ Warning " + faceWarnings + "/2: No face detected! Please look at the camera.");
+                checkFaceWarnings("Absence of face (no face detected for 12+ seconds).");
+                consecutiveNoFaceCount = 0;
+            }
+            return;
+        }
+        
+        consecutiveNoFaceCount = 0; // Reset counter
+        
+        // 1. Identify the student face (minimum distance to registered face)
+        let studentFace = null;
+        let bestMatchIdx = -1;
+        let bestDistance = 999;
+        
+        for (let i = 0; i < detections.length; i++) {
+            let dist = faceapi.euclideanDistance(detections[i].descriptor, registeredFaceDescriptor);
+            if (dist < bestDistance) {
+                bestDistance = dist;
+                bestMatchIdx = i;
+            }
+        }
+        
+        // If we have a reasonable match, that's the student
+        if (bestMatchIdx !== -1 && bestDistance < 0.65) {
+            studentFace = detections[bestMatchIdx];
+        } else {
+            // Fall back to the largest face in frame (foreground candidate)
+            let largestArea = 0;
+            detections.forEach(det => {
+                let box = det.detection.box;
+                let area = box.width * box.height;
+                if (area > largestArea) {
+                    largestArea = area;
+                    studentFace = det;
+                }
+            });
+        }
+        
+        if (!studentFace) return;
+        
+        // 2. Verify identity mismatch
+        let distance = faceapi.euclideanDistance(studentFace.descriptor, registeredFaceDescriptor);
+        if (distance > 0.58) {
+            faceWarnings++;
+            alert("⚠️ Warning " + faceWarnings + "/2: Face mismatch! The person taking the test is different.");
+            checkFaceWarnings("Face mismatch (different person taking exam, distance: " + distance.toFixed(2) + ").");
+            return;
+        }
+        
+        // 3. Check for multiple close-range faces (intruders near the student)
+        let nearIntrudersCount = 0;
+        detections.forEach(det => {
+            if (det !== studentFace) {
+                let sizeRatio = det.detection.box.width / studentFace.detection.box.width;
+                if (sizeRatio >= 0.45) {
+                    nearIntrudersCount++;
+                    console.log("Intruder detected near student. Size ratio:", sizeRatio.toFixed(2));
+                } else {
+                    console.log("Ignored small background face. Size ratio:", sizeRatio.toFixed(2));
+                }
+            }
+        });
+        
+        if (nearIntrudersCount > 0) {
+            faceWarnings++;
+            alert("⚠️ Warning " + faceWarnings + "/2: Multiple faces detected! Only you should be in frame.");
+            checkFaceWarnings("Multiple close-range faces detected in camera.");
+        }
+    } else {
+        // CYCLE 2: OBJECT DETECTION (coco-ssd mobile phone scan)
+        proctorAlternator = true; // Toggle to cycle 1
+        
+        if (cocoModel) {
+            try {
+                let predictions = await cocoModel.detect(proctorCanvas);
+                let phoneDetected = false;
+                predictions.forEach(function(p) {
+                    if (p.class === 'cell phone') {
+                        phoneDetected = true;
+                    }
+                });
+                if (phoneDetected) {
+                    alert("❌ Security Violation: Mobile phone detected in frame!");
+                    reportViolation("mobile_detected", "A cell phone/mobile device was detected in student's camera stream.");
+                }
+            } catch (err) {
+                console.error("Mobile detection error:", err);
+            }
+        }
+    }
+}
+
+function checkFaceWarnings(details) {
+    if (faceWarnings >= 3) {
+        alert("❌ Proctoring Violation: Violations threshold exceeded. The faculty has been notified.");
+        reportViolation("face_mismatch", details + " Total face warnings: " + faceWarnings);
+    }
+}
+
+function reportViolation(type, details) {
+    fetch(`/report_violation/{{ exam.id }}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            violation_type: type,
+            details: details
+        })
+    }).then(res => res.json())
+      .then(data => console.log("Violation reported:", data))
+      .catch(err => console.error("Report failed:", err));
+}
+
+// ================= TIMER =================
+function startExamTimer() {
+    if (timerInterval) return;
+    
+    timerInterval = setInterval(function(){
+        let minutes = Math.floor(time / 60);
+        let seconds = time % 60;
+
+        document.getElementById("timer").innerHTML =
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(seconds).padStart(2, "0");
+
+        time--;
+
+        if(time <= 0){
+            clearInterval(timerInterval);
+            alert("Time finished. Exam submitted automatically");
+            document.getElementById("examForm").submit();
+        }
+    }, 1000);
+}
+
+// ================= FULLSCREEN SECURITY CONTROLS =================
+function requestFullScreen() {
+    try {
+        let elem = document.documentElement;
+        let promise = null;
+        if (elem.requestFullscreen) {
+            promise = elem.requestFullscreen();
+        } else if (elem.webkitRequestFullscreen) { /* Safari */
+            promise = elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) { /* IE11 */
+            promise = elem.msRequestFullscreen();
+        }
+        if (promise) {
+            promise.catch(function(err) {
+                console.warn("Fullscreen request rejected asynchronously:", err);
+            });
+        }
+    } catch (e) {
+        console.warn("Fullscreen request failed synchronously:", e);
+    }
+}
+
+function reEnterFullScreen() {
+    requestFullScreen();
+    document.getElementById("fullscreenWarningOverlay").style.display = "none";
+}
+
+function onFullscreenChange() {
+    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.msFullscreenElement) {
+        // Exited fullscreen! Show blockade overlay and log security violation
+        let overlay = document.getElementById("fullscreenWarningOverlay");
+        if (overlay) {
+            overlay.style.display = "flex";
+        }
+        reportViolation("fullscreen_exit", "Student exited fullscreen mode (Esc key pressed or window resized).");
+    }
+}
+
+document.addEventListener("fullscreenchange", onFullscreenChange);
+document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+document.addEventListener("msfullscreenchange", onFullscreenChange);
+
+// Launch exam for students not requiring webcams
+function startExamNoCamera() {
+    requestFullScreen();
+    let launchPanel = document.getElementById("fullscreenLaunchPanel");
+    if (launchPanel) {
+        launchPanel.classList.add("d-none");
+        launchPanel.style.display = "none";
+    }
+    let examFormEl = document.getElementById("examForm");
+    if (examFormEl) {
+        examFormEl.classList.remove("d-none");
+        examFormEl.classList.add("d-block");
+        examFormEl.style.setProperty("display", "block", "important");
+    }
+    startExamTimer();
+    showQuestion(0);
+}
+
+// Start visual initialization only (do not auto-start exam details if camera disabled)
+window.addEventListener("load", function() {
+    if (!cameraEnabled) {
+        // Ready to launch, wait for user gesture click on Launch Exam
+        let launchPanel = document.getElementById("fullscreenLaunchPanel");
+        if (launchPanel) {
+            launchPanel.classList.remove("d-none");
+            launchPanel.classList.add("d-block");
+            launchPanel.style.display = "block";
+        }
+    }
+});
+
+// ================= FLOATING PROCTOR CAMERA WIDGET MINIMIZE =================
+function toggleFloatingProctor() {
+    let card = document.getElementById("floatingProctorCard");
+    let body = document.getElementById("floatingProctorBody");
+    let btn = document.getElementById("btnMinMaxProctor");
+    if (card && body && btn) {
+        if (card.classList.contains("minimized")) {
+            card.classList.remove("minimized");
+            body.style.display = "block";
+            btn.innerHTML = "&minus;";
+        } else {
+            card.classList.add("minimized");
+            body.style.display = "none";
+            btn.innerHTML = "&#43;"; // plus sign (+)
+        }
+    }
+}
+
+// ================= TAB SWITCH DETECTION =================
+document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+        tabWarnings++;
+        alert("⚠ Warning " + tabWarnings + "/2: Tab switching detected! Do not switch applications.");
+
+        if (tabWarnings >= 3) {
+            alert("❌ Violation Logged: Tab switching threshold exceeded. The faculty has been notified.");
+            reportViolation("tab_switch", "Student navigated away from the exam tab. Warnings: " + tabWarnings);
+        }
+    }
+});
+
+// ================= PREVENT REFRESH / CLOSE =================
+window.onbeforeunload = function () {
+    if (regStream) regStream.getTracks().forEach(track => track.stop());
+    if (mainStream) mainStream.getTracks().forEach(track => track.stop());
+    if (proctoringInterval) clearInterval(proctoringInterval);
+    if (timerInterval) clearInterval(timerInterval);
+    return "Exam in progress.";
+};
+
+// ================= BLOCK COPY/PASTE, CUT, AND RIGHT-CLICK =================
+function showCopyBlockToast() {
+    let toastEl = document.getElementById('copyToast');
+    if (toastEl) {
+        let toast = new bootstrap.Toast(toastEl);
+        toast.show();
+    }
+}
+
+document.addEventListener("copy", function(e) {
+    e.preventDefault();
+    showCopyBlockToast();
+    reportViolation("copy_paste", "Attempted to COPY text from exam sheet.");
+});
+
+document.addEventListener("cut", function(e) {
+    e.preventDefault();
+    showCopyBlockToast();
+    reportViolation("copy_paste", "Attempted to CUT text from exam sheet.");
+});
+
+document.addEventListener("paste", function(e) {
+    e.preventDefault();
+    showCopyBlockToast();
+    reportViolation("copy_paste", "Attempted to PASTE text into exam sheet.");
+});
+
+document.addEventListener("contextmenu", function(e) {
+    e.preventDefault();
+});
+
+// Prevent hotkeys, Esc key, and F11 key
+document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" || e.keyCode === 27 || e.key === "F11" || e.keyCode === 122) {
+        e.preventDefault();
+        alert("The exam should be done in fullscreen");
+        requestFullScreen();
+        return;
+    }
+    if(
+        e.ctrlKey &&
+        (
+            e.key=="c" ||
+            e.key=="v" ||
+            e.key=="x" ||
+            e.key=="u" ||
+            e.key=="a" ||
+            e.key=="s"
+        )
+    ){
+        e.preventDefault();
+        showCopyBlockToast();
+    }
+});
+</script>
+
+<style>
+    /* Block text selection during exams to prevent copying entirely */
+    body {
+        -webkit-user-select: none !important;
+        -moz-user-select: none !important;
+        -ms-user-select: none !important;
+        user-select: none !important;
+    }
+    /* Let input fields and description textareas retain input/cursor behaviors */
+    input, textarea {
+        -webkit-user-select: text !important;
+        -moz-user-select: text !important;
+        -ms-user-select: text !important;
+        user-select: text !important;
+    }
+    
+    /* Floating Proctor Camera Widget styles */
+    .floating-proctor-card {
+        position: fixed !important;
+        bottom: 20px !important;
+        right: 20px !important;
+        width: 220px !important;
+        z-index: 10000 !important;
+        background: #1E293B !important;
+        border: 2px solid #334155 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+        overflow: hidden !important;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .floating-proctor-card.minimized {
+        width: 140px !important;
+    }
+</style>
+{% endblock %}

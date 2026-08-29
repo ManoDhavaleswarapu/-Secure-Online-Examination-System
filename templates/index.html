@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Premium Non-Vibrant Muted Palette for Landing Page */
+    .landing-wrapper {
+        background-color: #0F172A !important; /* Dark Slate Blue */
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+    }
+    
+    .landing-card {
+        background-color: #1E293B !important; /* Contrast Muted Slate-800 */
+        border: 1px solid #334155 !important; /* Subtle Border */
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3) !important;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    
+    .landing-card:hover {
+        transform: translateY(-5px);
+        border-color: #475569 !important;
+    }
+    
+    .stat-badge-box {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+</style>
+
+<div class="landing-wrapper animate-fade-in">
+    <!-- Hero Header Card -->
+    <div class="card landing-card p-5 mb-5 rounded-4">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="badge stat-badge-box px-3 py-2 text-white mb-3 fw-bold rounded-pill">
+                    <i class="bi bi-shield-check text-info me-1"></i> Academic Integrity Suite
+                </span>
+                <h1 class="display-5 fw-bold text-white mb-3 lh-sm">
+                    Secure Web-Based Online Exams, Simplified
+                </h1>
+                <p class="lead text-muted-custom mb-4" style="font-size: 1.1rem; line-height: 1.7;">
+                    An academic-grade online examination platform designed for modern universities. Create, proctor, and evaluate tests securely with advanced client-side face verification and tab-switch prevention.
+                </p>
+                <div class="d-grid gap-3 d-md-flex justify-content-md-start">
+                    <a href="{{ url_for('login') }}" class="btn btn-light btn-lg px-4 me-md-2 btn-pill fw-bold shadow-sm" style="color: #0F172A !important;">
+                        Get Started <i class="bi bi-arrow-right-short fs-5"></i>
+                    </a>
+                    <a href="{{ url_for('about') }}" class="btn btn-outline-light btn-lg px-4 btn-pill fw-semibold">
+                        Learn More
+                    </a>
+                </div>
+            </div>
+            
+            <div class="col-lg-5 text-center">
+                <div class="position-relative d-inline-block">
+                    <div class="position-absolute top-50 start-50 translate-middle bg-light bg-opacity-5 rounded-circle" style="width: 108%; height: 108%; filter: blur(30px); z-index: -1;"></div>
+                    <img src="{{ url_for('static', filename='istockphoto-1398473177-612x612.jpg') }}"
+                         alt="Students taking online exams"
+                         class="img-fluid rounded-4 shadow-lg border border-secondary border-opacity-30"
+                         style="max-width: 440px; object-fit: cover; filter: brightness(0.95);"
+                         width="100%">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Muted Stats Grid -->
+    <div class="row g-4 mb-5 text-center">
+        <div class="col-6 col-md-3">
+            <div class="card landing-card p-4 rounded-3 h-100">
+                <div class="h3 fw-bold text-white mb-1">120+</div>
+                <div class="text-muted-custom small fw-medium">Exams Conducted</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card landing-card p-4 rounded-3 h-100">
+                <div class="h3 fw-bold text-white mb-1">99.8%</div>
+                <div class="text-muted-custom small fw-medium">Proctoring Accuracy</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card landing-card p-4 rounded-3 h-100">
+                <div class="h3 fw-bold text-white mb-1">2,500+</div>
+                <div class="text-muted-custom small fw-medium">Active Students</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card landing-card p-4 rounded-3 h-100">
+                <div class="h3 fw-bold text-white mb-1">0%</div>
+                <div class="text-muted-custom small fw-medium">Security Breaches</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Heading -->
+    <div class="text-center mb-5 mt-2">
+        <h2 class="fw-bold text-white">Engineered for Academic Integrity</h2>
+        <p class="text-muted-custom mx-auto mb-0" style="max-width: 600px;">
+            SecureExam delivers robust proctoring tools combined with a seamless LMS experience, ensuring fair, verified assessments.
+        </p>
+    </div>
+
+    <!-- Structured Muted Features Grid -->
+    <div class="row g-4">
+        <!-- Feature 1 -->
+        <div class="col-md-4">
+            <div class="card landing-card h-100 p-4 rounded-3">
+                <div class="d-inline-flex align-items-center justify-content-center stat-badge-box text-white rounded-3 p-3 mb-4" style="width: 54px; height: 54px;">
+                    <i class="bi bi-shield-lock-fill fs-4 text-white"></i>
+                </div>
+                <h4 class="fw-bold text-white mb-3">Secure Auth & Roles</h4>
+                <p class="text-muted-custom mb-0" style="font-size: 0.95rem; line-height: 1.6;">
+                    Role-based login architecture separating Administrators, Faculty members, and Students with industry-standard credentials.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Feature 2 -->
+        <div class="col-md-4">
+            <div class="card landing-card h-100 p-4 rounded-3">
+                <div class="d-inline-flex align-items-center justify-content-center stat-badge-box text-white rounded-3 p-3 mb-4" style="width: 54px; height: 54px;">
+                    <i class="bi bi-camera-video-fill fs-4 text-white"></i>
+                </div>
+                <h4 class="fw-bold text-white mb-3">AI Webcam Proctoring</h4>
+                <p class="text-muted-custom mb-0" style="font-size: 0.95rem; line-height: 1.6;">
+                    Pre-test face registration and live multi-face / mismatch monitoring running client-side for maximum speed and privacy.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Feature 3 -->
+        <div class="col-md-4">
+            <div class="card landing-card h-100 p-4 rounded-3">
+                <div class="d-inline-flex align-items-center justify-content-center stat-badge-box text-white rounded-3 p-3 mb-4" style="width: 54px; height: 54px;">
+                    <i class="bi bi-slash-circle-fill fs-4 text-white"></i>
+                </div>
+                <h4 class="fw-bold text-white mb-3">Cheating Prevention</h4>
+                <p class="text-muted-custom mb-0" style="font-size: 0.95rem; line-height: 1.6;">
+                    Active tab-switch detectors, disabled copy/paste buffers, randomized question catalogs, and automated submit timers.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

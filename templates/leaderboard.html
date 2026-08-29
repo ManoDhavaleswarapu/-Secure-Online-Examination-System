@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .leaderboard-wrapper {
+        background-color: #0F172A !important;
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        min-height: 80vh;
+    }
+    
+    .leaderboard-card {
+        background-color: #FFFFFF !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4) !important;
+        color: #000000 !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+    
+    .leaderboard-table th,
+    .leaderboard-table td {
+        background-color: transparent !important;
+        color: #000000 !important;
+    }
+</style>
+
+<div class="leaderboard-wrapper animate-fade-in">
+    <div class="container" style="max-width: 800px;">
+        <!-- Header -->
+        <div class="mb-5 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-white fw-bold">🏆 Academic Leaderboard</h2>
+                <p class="text-muted-custom mb-0">Top-performing student grades across all exams</p>
+            </div>
+            <div class="d-inline-flex align-items-center justify-content-center bg-white bg-opacity-5 text-white rounded-circle p-3 mb-2" style="width: 60px; height: 60px; border: 1px solid rgba(255, 255, 255, 0.1);">
+                <i class="bi bi-trophy-fill fs-3 text-warning"></i>
+            </div>
+        </div>
+        
+        <!-- Table Card -->
+        <div class="card leaderboard-card rounded-4 p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 leaderboard-table">
+                    <thead>
+                        <tr class="border-bottom border-dark border-opacity-10" style="color: #000000 !important;">
+                            <th class="ps-4 py-3" style="width: 100px; color: #000000 !important;">Rank</th>
+                            <th style="color: #000000 !important;">Student Name</th>
+                            <th style="color: #000000 !important;">Score Percentage</th>
+                            <th class="pe-4 text-end" style="width: 160px; color: #000000 !important;">Grade Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in results %}
+                        <tr class="align-middle border-bottom border-dark border-opacity-5">
+                            <td class="ps-4">
+                                {% if loop.index == 1 %}
+                                    <span class="fs-4">🥇</span>
+                                {% elif loop.index == 2 %}
+                                    <span class="fs-4">🥈</span>
+                                {% elif loop.index == 3 %}
+                                    <span class="fs-4">🥉</span>
+                                {% else %}
+                                    <span class="fw-bold text-secondary ps-2">#{{ loop.index }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong class="text-dark">{{ result.student.name if result.student else "Student ID: " ~ result.student_id }}</strong><br>
+                                <span class="text-secondary small">{{ result.student.email if result.student else "N/A" }}</span>
+                            </td>
+                            <td class="fw-semibold text-dark">{{ "%.2f"|format(result.percentage) }}%</td>
+                            <td class="pe-4 text-end">
+                                {% if result.status == "PASS" %}
+                                <span class="badge bg-success px-3 py-1.5 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> PASS</span>
+                                {% else %}
+                                <span class="badge bg-danger px-3 py-1.5 rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> FAIL</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-5" style="color: #000000 !important;">
+                                <i class="bi bi-info-circle fs-3 mb-2 d-block text-warning"></i>
+                                No examination attempts recorded yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

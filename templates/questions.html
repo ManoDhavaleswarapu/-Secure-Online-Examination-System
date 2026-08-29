@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2" style="max-width: 800px;">
+    <!-- Header -->
+    <div class="mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h2>Manage Questions - {{ exam.title }}</h2>
+            <p class="text-muted mb-0">Exam Subject: <strong>{{ exam.subject }}</strong> | Duration: <strong>{{ exam.duration }} mins</strong></p>
+        </div>
+        <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-3 fs-3">
+            <i class="bi bi-journal-plus"></i>
+        </div>
+    </div>
+
+    <!-- Question Type Selector & Trigger -->
+    <div class="mb-3 text-center">
+        <button type="button" id="btnAddQuestionMain" class="btn btn-primary btn-sm px-4 py-2 btn-pill fw-bold shadow-sm" onclick="showQuestionOptions()">
+            <i class="bi bi-plus-lg"></i> Add Question
+        </button>
+    </div>
+
+    <!-- Options panel (MCQ, True/False, Description) - Hidden initially -->
+    <div class="card shadow-sm p-3 mb-3 border border-secondary border-opacity-10 animate-fade-in" id="questionTypeOptionsPanel" style="display: none;">
+        <h6 class="fw-bold mb-2.5 text-secondary-emphasis text-center" style="font-size: 0.9rem;"><i class="bi bi-patch-question text-primary"></i> Select Question Type</h6>
+        <div class="row g-2">
+            <div class="col-md-4">
+                <button type="button" class="btn btn-outline-primary btn-sm w-100 py-2 d-flex align-items-center justify-content-center gap-2" onclick="selectQuestionType('MCQ')">
+                    <i class="bi bi-list-check"></i> MCQ
+                </button>
+            </div>
+            <div class="col-md-4">
+                <button type="button" class="btn btn-outline-info btn-sm w-100 py-2 d-flex align-items-center justify-content-center gap-2" onclick="selectQuestionType('True/False')">
+                    <i class="bi bi-toggle-on"></i> True / False
+                </button>
+            </div>
+            <div class="col-md-4">
+                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-2 d-flex align-items-center justify-content-center gap-2" onclick="selectQuestionType('Description')">
+                    <i class="bi bi-file-text"></i> Descriptive
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic Add Question Form Card (Hidden by default) -->
+    <div class="card shadow-sm p-4 mb-4 border border-primary border-opacity-25" id="addQuestionFormCard" style="display: none;">
+        <h5 class="fw-bold mb-3 text-secondary-emphasis" id="formCardTitle">New Multiple Choice Question</h5>
+        
+        <form method="POST">
+            <!-- Save the type here -->
+            <input type="hidden" name="type" id="hiddenQuestionType" value="MCQ">
+            
+            <!-- Question text -->
+            <div class="mb-3">
+                <label class="form-label fw-medium small">Question Text</label>
+                <textarea name="question" class="form-control" rows="3" placeholder="Enter the question text here..." required></textarea>
+            </div>
+
+            <!-- MCQ Inputs Wrapper -->
+            <div id="mcqInputsWrapper">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Option 1</label>
+                        <input type="text" name="option1" id="mcqOpt1" class="form-control" placeholder="Option 1">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Option 2</label>
+                        <input type="text" name="option2" id="mcqOpt2" class="form-control" placeholder="Option 2">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Option 3</label>
+                        <input type="text" name="option3" id="mcqOpt3" class="form-control" placeholder="Option 3">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted">Option 4</label>
+                        <input type="text" name="option4" id="mcqOpt4" class="form-control" placeholder="Option 4">
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label fw-medium small">Correct Option Answer</label>
+                    <input type="text" name="answer" id="mcqAnswer" class="form-control" placeholder="Must match one of the options exactly" required>
+                </div>
+            </div>
+
+            <!-- True/False Inputs Wrapper -->
+            <div id="tfInputsWrapper" style="display: none;">
+                <div class="mb-3">
+                    <label class="form-label fw-medium small">Correct Answer</label>
+                    <select name="tf_answer" id="tfAnswerSelect" class="form-select">
+                        <option value="True" selected>True</option>
+                        <option value="False">False</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Description Inputs Wrapper -->
+            <div id="descInputsWrapper" style="display: none;">
+                <div class="mb-3">
+                    <label class="form-label fw-medium small">Expected Model Answer (For Reference)</label>
+                    <textarea name="desc_answer" id="descAnswerArea" class="form-control" rows="3" placeholder="Enter key answer metrics or grading guidelines..."></textarea>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success btn-sm px-3">
+                    <i class="bi bi-save"></i> Save Question
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cancelAddQuestion()">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Questions List Table -->
+    <h4 class="fw-bold text-secondary-emphasis mb-3" style="font-size: 1.15rem;"><i class="bi bi-list-task text-primary"></i> Added Questions ({{ questions|length }})</h4>
+    
+    <div class="table-responsive shadow-sm bg-white mb-4">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th style="color: var(--color-primary); width: 140px;">Type</th>
+                    <th style="color: var(--color-primary);">Question</th>
+                    <th style="color: var(--color-primary); width: 180px;">Correct Answer</th>
+                    <th style="color: var(--color-primary); text-align: right; width: 150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for q in questions %}
+                <tr class="align-middle">
+                    <td>
+                        {% if q.type == "MCQ" %}
+                        <span class="badge bg-primary">Multiple Choice</span>
+                        {% elif q.type == "True/False" %}
+                        <span class="badge bg-info">True / False</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Description</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong class="text-secondary-emphasis">{{ q.question }}</strong>
+                    </td>
+                    <td class="text-muted small">{{ q.answer }}</td>
+                    <td class="text-end">
+                        <div class="btn-group">
+                            <a href="{{ url_for('edit_question', question_id=q.id) }}" class="btn btn-outline-warning btn-sm px-2">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{{ url_for('delete_question', question_id=q.id) }}" class="btn btn-outline-danger btn-sm px-2"
+                               onclick="return confirm('Are you sure you want to delete this question?')">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center py-4 text-muted">
+                        No questions added yet. Choose a type and click <strong>Add Question</strong>!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Finish Exam Flow Actions (Reduced spacing and buttons) -->
+    <div class="mt-4 pt-3 border-top border-secondary border-opacity-10 d-flex justify-content-end gap-2">
+        <form method="POST" action="{{ url_for('publish_exam', exam_id=exam.id, action='draft') }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm py-2 px-3 btn-pill">
+                <i class="bi bi-file-earmark-lock"></i> Save as Draft
+            </button>
+        </form>
+        
+        <form method="POST" action="{{ url_for('publish_exam', exam_id=exam.id, action='publish') }}">
+            <button type="submit" class="btn btn-success btn-sm py-2 px-4 btn-pill fw-semibold shadow">
+                <i class="bi bi-send-check"></i> Publish Exam Now
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- JS Interactions for Dynamic Form -->
+<script>
+function showQuestionOptions() {
+    // Hide main button
+    document.getElementById("btnAddQuestionMain").style.display = "none";
+    // Show type selection panel
+    document.getElementById("questionTypeOptionsPanel").style.display = "block";
+    // Hide form if it was open
+    document.getElementById("addQuestionFormCard").style.display = "none";
+}
+
+function selectQuestionType(chosenType) {
+    // Hide options panel
+    document.getElementById("questionTypeOptionsPanel").style.display = "none";
+    
+    // Set hidden form input
+    document.getElementById("hiddenQuestionType").value = chosenType;
+    
+    // Set card title
+    const titleText = document.getElementById("formCardTitle");
+    
+    // Reset wrapper visibilities
+    const mcq = document.getElementById("mcqInputsWrapper");
+    const tf = document.getElementById("tfInputsWrapper");
+    const desc = document.getElementById("descInputsWrapper");
+    
+    mcq.style.display = "none";
+    tf.style.display = "none";
+    desc.style.display = "none";
+    
+    // Remove "required" where not needed
+    document.getElementById("mcqOpt1").required = false;
+    document.getElementById("mcqOpt2").required = false;
+    document.getElementById("mcqAnswer").required = false;
+    document.getElementById("descAnswerArea").required = false;
+    
+    if (chosenType === "MCQ") {
+        titleText.innerHTML = "New Multiple Choice Question";
+        mcq.style.display = "block";
+        document.getElementById("mcqOpt1").required = true;
+        document.getElementById("mcqOpt2").required = true;
+        document.getElementById("mcqAnswer").required = true;
+        
+        // Sync name tags to prevent multiple bindings submitting
+        document.getElementById("mcqAnswer").name = "answer";
+        document.getElementById("tfAnswerSelect").name = "";
+        document.getElementById("descAnswerArea").name = "";
+    } else if (chosenType === "True/False") {
+        titleText.innerHTML = "New True / False Question";
+        tf.style.display = "block";
+        
+        document.getElementById("mcqAnswer").name = "";
+        document.getElementById("tfAnswerSelect").name = "answer";
+        document.getElementById("descAnswerArea").name = "";
+    } else {
+        titleText.innerHTML = "New Descriptive Question";
+        desc.style.display = "block";
+        document.getElementById("descAnswerArea").required = true;
+        
+        document.getElementById("mcqAnswer").name = "";
+        document.getElementById("tfAnswerSelect").name = "";
+        document.getElementById("descAnswerArea").name = "answer";
+    }
+    
+    // Show the card
+    const card = document.getElementById("addQuestionFormCard");
+    card.style.display = "block";
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function cancelAddQuestion() {
+    // Hide form
+    document.getElementById("addQuestionFormCard").style.display = "none";
+    // Show main button
+    document.getElementById("btnAddQuestionMain").style.display = "block";
+}
+</script>
+{% endblock %}

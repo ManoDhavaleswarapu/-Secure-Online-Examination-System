@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}Exam - {{ exam.title }}{% endblock %}
+
+{% block styles %}
+<style>
+    /* Absolute position floating camera overlay during exam */
+    .proctor-camera-box {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 180px;
+        z-index: 1050;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 3px solid var(--primary-color);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .timer-badge {
+        font-size: 1.25rem;
+        background-color: var(--primary-color);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Instruction Banner (Shown first to force Fullscreen) -->
+    <div id="instructions-section" class="col-md-8 mx-auto text-center py-5">
+        <div class="card form-card p-4">
+            <div class="card-body">
+                <i class="fa-solid fa-triangle-exclamation fa-4x text-primary mb-4"></i>
+                <h2 class="fw-bold mb-3">Security Consent & Instructions</h2>
+                <p class="mb-4">This exam is proctored with security constraints. By continuing, you agree to the following terms:</p>
+                
+                <div class="text-start mx-auto mb-4" style="max-width: 500px;">
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item border-0 py-2"><i class="fa-solid fa-expand text-primary me-2"></i><strong>Fullscreen Mode</strong>: The exam must remain in fullscreen. Leaving it 3 times results in auto-submission.</li>
+                        <li class="list-group-item border-0 py-2"><i class="fa-solid fa-ban text-primary me-2"></i><strong>Input Restrictions</strong>: Copy, paste, right-click, and window tab-switching are completely blocked.</li>
+                        {% if exam.camera_required %}
+                        <li class="list-group-item border-0 py-2"><i class="fa-solid fa-camera text-primary me-2"></i><strong>AI Camera Proctoring</strong>: Your camera will monitor for multiple faces, looking away, or face missing events.</li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div class="d-grid gap-2 col-md-6 mx-auto">
+                    <button type="button" class="btn btn-primary btn-lg" id="start-fullscreen-btn">
+                        Enter Fullscreen & Start Exam <i class="fa-solid fa-expand ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam Panel Interface (Initially Hidden) -->
+    <div id="exam-interface" class="col-12 d-none">
+        <!-- Floating Red Alert for Proctoring Warnings -->
+        <div id="proctoring-status" class="proctoring-status"></div>
+
+        <!-- Custom Warning banner for exiting Fullscreen -->
+        <div id="re-enter-fullscreen-btn" class="alert alert-danger text-center fixed-top border-0 rounded-0 py-3 shadow" style="display: none; z-index: 2000;">
+            <div class="container d-flex justify-content-between align-items-center">
+                <span><strong>WARNING: Fullscreen violation!</strong> You must re-enter fullscreen immediately or your exam will be terminated.</span>
+                <button class="btn btn-sm btn-light text-danger fw-bold border-0 px-3" onclick="enterFullscreen(document.getElementById('exam-interface'))">Re-Enter Fullscreen</button>
+            </div>
+        </div>
+
+        <!-- Top Navigation Header for Exam status -->
+        <div class="row align-items-center mb-4">
+            <div class="col-md-8">
+                <h2 class="fw-bold mb-1 text-dark">{{ exam.title }}</h2>
+                <div class="text-muted"><i class="fa-solid fa-tags me-1 text-primary"></i>Subject: {{ exam.subject }} | Total Questions: {{ questions|length }}</div>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <span class="timer-badge">
+                    <i class="fa-regular fa-clock me-2"></i><span id="countdown-timer">00:00</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Questions Form -->
+            <div class="col-lg-9">
+                <form id="exam-submit-form" action="{{ url_for('submit_exam', exam_id=exam.exam_id) }}" method="POST">
+                    
+                    {% for q in questions %}
+                    <div class="question-slide card form-card mb-4 {% if not loop.first %}d-none{% endif %}" id="slide-{{ loop.index0 }}" data-question-id="{{ q.question_id }}" data-type="{{ q.type }}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="badge bg-light text-primary border border-primary">Question {{ loop.index }} of {{ questions|length }}</span>
+                                <span class="badge bg-light text-primary border border-primary">{{ q.type }}</span>
+                            </div>
+                            
+                            <h5 class="fw-bold mb-3 text-dark">
+                                Question {{ loop.index }}.
+                            </h5>
+                            <p class="mb-4 text-secondary" style="font-size: 1.1rem; font-weight: 500;">{{ q.question }}</p>
+
+                            <!-- Render MCQ -->
+                            {% if q.type == 'MCQ' %}
+                            <div class="options-container">
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-1" value="1" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-1">{{ q.option1 }}</label>
+                                </div>
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-2" value="2" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-2">{{ q.option2 }}</label>
+                                </div>
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-3" value="3" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-3">{{ q.option3 }}</label>
+                                </div>
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-4" value="4" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-4">{{ q.option4 }}</label>
+                                </div>
+                            </div>
+
+                            <!-- Render True/False -->
+                            {% elif q.type == 'True/False' %}
+                            <div class="options-container">
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-T" value="True" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-T">True</label>
+                                </div>
+                                <div class="form-check mb-3 p-3 border rounded-3 bg-light option-radio-box" style="cursor: pointer;">
+                                    <input class="form-check-input ms-1" type="radio" name="answer_{{ q.question_id }}" id="opt-{{ q.question_id }}-F" value="False" onchange="autoSaveAnswer('{{ q.question_id }}')">
+                                    <label class="form-check-label ms-3 w-100" for="opt-{{ q.question_id }}-F">False</label>
+                                </div>
+                            </div>
+
+                            <!-- Render Short Answer -->
+                            {% elif q.type == 'Short Answer' %}
+                            <div class="mb-2">
+                                <textarea class="form-control" name="answer_{{ q.question_id }}" rows="5" placeholder="Type your answer here..." onchange="autoSaveAnswer('{{ q.question_id }}')" style="border: 2px solid var(--border-color);"></textarea>
+                            </div>
+                            {% endif %}
+                            
+                            <hr class="mt-4 mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    {% if not loop.first %}
+                                    <button type="button" class="btn btn-secondary py-2 px-3" onclick="prevQuestion({{ loop.index0 }})">
+                                        <i class="fa-solid fa-chevron-left me-1"></i> Previous
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    {% if loop.last %}
+                                    <button type="submit" class="btn btn-primary py-2 px-4" onclick="return validateAndSubmit({{ loop.index0 }});">
+                                        Submit Exam <i class="fa-solid fa-paper-plane ms-1"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="button" class="btn btn-primary py-2 px-4" onclick="nextQuestion({{ loop.index0 }})">
+                                        Next Question <i class="fa-solid fa-chevron-right ms-1"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </form>
+            </div>
+            
+            <!-- Side space / Webcam Box -->
+            <div class="col-lg-3">
+                <div class="card form-card p-3 sticky-top" style="top: 20px;">
+                    {% if exam.camera_required %}
+                    <h5 class="fw-bold mb-3 text-primary"><i class="fa-solid fa-fingerprint me-1"></i>Proctor Status</h5>
+                    <div class="webcam-container mb-3">
+                        <video id="proctor-webcam" class="webcam-video" autoplay playsinline muted></video>
+                        <canvas id="proctor-canvas" style="display: none;"></canvas>
+                        <div class="webcam-overlay">
+                            <i class="fa-solid fa-video me-1"></i> Camera Active
+                        </div>
+                    </div>
+                    {% else %}
+                    <h5 class="fw-bold mb-3 text-secondary"><i class="fa-solid fa-fingerprint me-1"></i>Proctor Status</h5>
+                    <div class="p-3 text-center border rounded-3 bg-light mb-3">
+                        <i class="fa-solid fa-video-slash fa-2x text-muted mb-2"></i>
+                        <div class="fw-bold text-muted" style="font-size: 0.9rem;">Proctor Camera Disabled</div>
+                        <small class="text-muted d-block mt-1">Webcam proctoring is disabled for this exam.</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="p-3 bg-light rounded-3 text-center border">
+                        <small class="text-muted d-block mb-1">Response Auto-Save Status</small>
+                        <span class="badge bg-success" id="auto-save-status"><i class="fa-solid fa-cloud-arrow-up me-1"></i> Connected & Saving</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+    // Timer variable configurations
+    const examDurationMinutes = parseInt('{{ exam.duration }}') || 60;
+    let timeRemainingSeconds = examDurationMinutes * 60;
+
+    // Start Exam Setup
+    document.getElementById('start-fullscreen-btn').addEventListener('click', () => {
+        // Initialize Timer Count down
+        const timerInterval = setInterval(() => {
+            if (timeRemainingSeconds <= 0) {
+                clearInterval(timerInterval);
+                alert("Exam duration has expired. Submitting answers...");
+                autoSubmitExam();
+            } else {
+                timeRemainingSeconds--;
+                updateCountdownDisplay();
+            }
+        }, 1000);
+
+        // Start Webcam and lockdown features
+        initExamLockdown('proctor-webcam', 'proctor-canvas', '{{ exam.exam_id }}', {{ 'true' if exam.camera_required else 'false' }});
+    });
+
+    function updateCountdownDisplay() {
+        const mins = Math.floor(timeRemainingSeconds / 60);
+        const secs = timeRemainingSeconds % 60;
+        const display = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        document.getElementById('countdown-timer').innerText = display;
+    }
+
+    // Auto-save answers using Fetch AJAX
+    function autoSaveAnswer(questionId) {
+        const autoSaveStatus = document.getElementById('auto-save-status');
+        autoSaveStatus.className = 'badge bg-warning';
+        autoSaveStatus.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Saving...';
+
+        // Retrieve the answer value
+        let answerValue = '';
+        const radioChecked = document.querySelector(`input[name="answer_${questionId}"]:checked`);
+        const textarea = document.querySelector(`textarea[name="answer_${questionId}"]`);
+
+        if (radioChecked) {
+            answerValue = radioChecked.value;
+        } else if (textarea) {
+            answerValue = textarea.value;
+        }
+
+        fetch('/auto_save_response', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                exam_id: '{{ exam.exam_id }}',
+                question_id: questionId,
+                answer: answerValue
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                autoSaveStatus.className = 'badge bg-success';
+                autoSaveStatus.innerHTML = '<i class="fa-solid fa-cloud-arrow-up me-1"></i> Saved to Cloud';
+            } else {
+                autoSaveStatus.className = 'badge bg-danger';
+                autoSaveStatus.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Save Failed';
+            }
+        })
+        .catch(err => {
+            console.error("Auto-save error:", err);
+            autoSaveStatus.className = 'badge bg-danger';
+            autoSaveStatus.innerHTML = '<i class="fa-solid fa-triangle-exclamation me-1"></i> Offline';
+        });
+    }
+
+    // Connect option boxes to click their internal radios
+    document.querySelectorAll('.option-radio-box').forEach(box => {
+        box.addEventListener('click', function(e) {
+            if (e.target.tagName !== 'INPUT') {
+                const radio = this.querySelector('input[type="radio"]');
+                if (radio && !radio.disabled) {
+                    radio.checked = true;
+                    // Trigger the onchange listener
+                    const event = new Event('change');
+                    radio.dispatchEvent(event);
+                }
+            }
+        });
+    });
+
+    // Wizard Navigation and Validation functions
+    function validateQuestion(index) {
+        const slide = document.getElementById('slide-' + index);
+        if (!slide) return true;
+        
+        const type = slide.getAttribute('data-type');
+        const qId = slide.getAttribute('data-question-id');
+        
+        if (type === 'MCQ' || type === 'True/False') {
+            const checked = slide.querySelector('input[type="radio"]:checked');
+            return checked !== null;
+        } else if (type === 'Short Answer') {
+            const textarea = slide.querySelector('textarea');
+            return textarea && textarea.value.trim() !== '';
+        }
+        return true;
+    }
+
+    window.nextQuestion = function(currentIndex) {
+        if (!validateQuestion(currentIndex)) {
+            alert("Please answer the current question before proceeding to the next one.");
+            return;
+        }
+        
+        const currentSlide = document.getElementById('slide-' + currentIndex);
+        const nextSlide = document.getElementById('slide-' + (currentIndex + 1));
+        
+        if (currentSlide && nextSlide) {
+            currentSlide.classList.add('d-none');
+            nextSlide.classList.remove('d-none');
+            window.scrollTo(0, 0);
+        }
+    };
+
+    window.prevQuestion = function(currentIndex) {
+        const currentSlide = document.getElementById('slide-' + currentIndex);
+        const prevSlide = document.getElementById('slide-' + (currentIndex - 1));
+        
+        if (currentSlide && prevSlide) {
+            currentSlide.classList.add('d-none');
+            prevSlide.classList.remove('d-none');
+            window.scrollTo(0, 0);
+        }
+    };
+
+    window.validateAndSubmit = function(currentIndex) {
+        if (!validateQuestion(currentIndex)) {
+            alert("Please answer the current question before submitting the exam.");
+            return false;
+        }
+        return true;
+    };
+</script>
+{% endblock %}

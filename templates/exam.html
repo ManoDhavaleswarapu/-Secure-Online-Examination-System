@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2" style="max-width: 680px;">
+    <!-- Header -->
+    <div class="mb-4 text-center">
+        <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle p-3 mb-2" style="width: 56px; height: 56px;">
+            <i class="bi bi-file-earmark-plus-fill fs-3"></i>
+        </div>
+        <h2 class="fw-bold text-secondary-emphasis">Create New Examination</h2>
+        <p class="text-muted">Define the scheduling, duration, and proctoring parameters for the new test sheet.</p>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" class="card shadow-lg p-4 border border-light animate-fade-in">
+        <!-- Title -->
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Exam Title</label>
+            <input type="text"
+                   name="title"
+                   class="form-control"
+                   placeholder="e.g. Final Term Examination"
+                   required>
+        </div>
+
+        <!-- Subject -->
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Course / Subject</label>
+            <input type="text"
+                   name="subject"
+                   class="form-control"
+                   placeholder="e.g. Advanced Operating Systems"
+                   required>
+        </div>
+
+        <!-- Date -->
+        <div class="mb-3">
+            <label class="form-label fw-semibold small">Examination Date</label>
+            <input type="date"
+                   name="date"
+                   class="form-control"
+                   required>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <!-- Start Time -->
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">Start Time (Active Frame)</label>
+                <input type="time"
+                       name="start_time"
+                       class="form-control"
+                       required>
+            </div>
+            
+            <!-- End Time -->
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">End Time (Active Frame)</label>
+                <input type="time"
+                       name="end_time"
+                       class="form-control"
+                       required>
+            </div>
+        </div>
+
+        <!-- Duration -->
+        <div class="mb-4">
+            <label class="form-label fw-semibold small">Duration (Minutes)</label>
+            <input type="number"
+                   name="duration"
+                   class="form-control"
+                   placeholder="e.g. 60"
+                   required>
+            </div>
+
+        <!-- Camera Proctoring Checkbox -->
+        <div class="mb-4 form-check bg-light p-3 rounded-3 border border-secondary border-opacity-10" style="margin-left: 0;">
+            <div class="d-flex align-items-start gap-2 ps-3">
+                <input class="form-check-input" type="checkbox" name="camera_enabled" id="camera_enabled" checked style="width: 1.25em; height: 1.25em; margin-top: 0.15em;">
+                <label class="form-check-label fw-medium text-secondary-emphasis ms-2" for="camera_enabled">
+                    📷 Enable Webcam Face Proctoring
+                    <span class="d-block text-muted small fw-normal mt-1">Requires students to perform face registration and enables periodic webcam identification checks during the test.</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex flex-column gap-2">
+            <button type="submit"
+                    name="action"
+                    value="publish"
+                    class="btn btn-success py-2 fw-semibold">
+                <i class="bi bi-send-fill"></i> Publish Test Immediately
+            </button>
+            <div class="d-flex gap-2">
+                <button type="submit"
+                        name="action"
+                        value="save"
+                        class="btn btn-primary w-50 py-2">
+                    <i class="bi bi-file-earmark-arrow-up"></i> Save as Draft
+                </button>
+                <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-outline-secondary w-50 py-2">
+                    Cancel
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.querySelectorAll('input[type="date"], input[type="time"]').forEach(function(input) {
+    const triggerPicker = () => {
+        try {
+            if (typeof input.showPicker === 'function') {
+                input.showPicker();
+            }
+        } catch (e) {
+            console.log("showPicker not supported by browser", e);
+        }
+    };
+    input.addEventListener('click', triggerPicker);
+    input.addEventListener('focus', triggerPicker);
+});
+</script>
+{% endblock %}

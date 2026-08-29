@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .analytics-wrapper {
+        background-color: #0F172A !important;
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        min-height: 80vh;
+    }
+    
+    .analytics-card {
+        background-color: #1E293B !important;
+        border: 1px solid #334155 !important;
+        box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4) !important;
+        color: #FFFFFF !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+</style>
+
+<div class="analytics-wrapper animate-fade-in">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h2 class="text-white fw-bold"><i class="bi bi-bar-chart-line text-info"></i> Exam Analytics & Reports</h2>
+            <p class="text-muted-custom mb-0">Visual summary of academic scorecard results and performance analytics.</p>
+        </div>
+        <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-outline-light btn-sm btn-pill fw-semibold">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Marks Chart -->
+        <div class="col-md-6">
+            <div class="card analytics-card p-4 rounded-4">
+                <h5 class="text-center fw-bold mb-4 text-white"><i class="bi bi-person-fill-check text-info me-1"></i> Student Marks Distribution</h5>
+                <canvas id="marksChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+
+        <!-- Pass/Fail Chart -->
+        <div class="col-md-6">
+            <div class="card analytics-card p-4 rounded-4">
+                <h5 class="text-center fw-bold mb-4 text-white"><i class="bi bi-pie-chart-fill text-info me-1"></i> Pass vs Fail Ratio</h5>
+                <canvas id="statusChart" style="max-height: 350px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// ---------- Marks Chart ----------
+const marksCtx = document.getElementById('marksChart');
+new Chart(marksCtx, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for r in results %}
+                '{{ r.student.name if r.student else "Student " ~ r.student_id }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Score Obtained',
+            data: [
+                {% for r in results %}
+                    {{ r.marks }},
+                {% endfor %}
+            ],
+            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+            borderColor: '#3B82F6',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: {
+                    color: '#E2E8F0'
+                }
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#E2E8F0' },
+                grid: { color: 'rgba(255, 255, 255, 0.05)' }
+            },
+            y: {
+                ticks: { color: '#E2E8F0' },
+                grid: { color: 'rgba(255, 255, 255, 0.05)' }
+            }
+        }
+    }
+});
+
+// ---------- Pass / Fail Chart ----------
+const statusCtx = document.getElementById('statusChart');
+new Chart(statusCtx, {
+    type: 'pie',
+    data: {
+        labels: ['Pass', 'Fail'],
+        datasets: [{
+            data: [
+                {{ results|selectattr('status','equalto','PASS')|list|length }},
+                {{ results|selectattr('status','equalto','FAIL')|list|length }}
+            ],
+            backgroundColor: [
+                '#10B981', // Emerald green
+                '#EF4444'  // Crimson red
+            ],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: {
+                    color: '#E2E8F0'
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

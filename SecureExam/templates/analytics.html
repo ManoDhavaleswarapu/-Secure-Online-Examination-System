@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}System Analytics - SecureExam{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary btn-sm mb-3">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary btn-sm mb-3">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+                    </a>
+                {% endif %}
+                <h1 class="fw-bold mb-1 text-dark">System Results & Security Analytics</h1>
+                <p class="text-muted">Analyze student grading curves, performance across subjects, and proctoring violation logs.</p>
+            </div>
+            
+            <!-- Exam Selector Dropdown -->
+            <div>
+                <select class="form-select border-primary fw-bold" id="exam-select" style="min-width: 250px; border-radius: 10px; padding: 10px 15px;" onchange="loadExamAnalytics(this.value)">
+                    <option value="all">All Examinations Combined</option>
+                    {% for exam in exams %}
+                    <option value="{{ exam.exam_id }}" {% if selected_exam_id == exam.exam_id %}selected{% endif %}>{{ exam.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Analytical Cards (Solid 9381FF) -->
+<div class="row mb-5 g-4 text-white">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+            <div class="fw-bold">Average Exam Score</div>
+            <div class="stat-number" id="card-avg">{{ "%.1f"|format(metrics.avg_score) }}%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-trophy"></i></div>
+            <div class="fw-bold">Highest Score</div>
+            <div class="stat-number" id="card-high">{{ "%.1f"|format(metrics.high_score) }}%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="fw-bold">Pass Percentage</div>
+            <div class="stat-number" id="card-pass">{{ "%.1f"|format(metrics.pass_rate) }}%</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <div class="fw-bold">Total Security Flags</div>
+            <div class="stat-number" id="card-flags">{{ metrics.total_flags }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Chart 1: Marks Distribution -->
+    <div class="col-lg-6">
+        <div class="card form-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4 text-primary">Marks Distribution Curve</h4>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="marksChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 2: Subject Performance -->
+    <div class="col-lg-6">
+        <div class="card form-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4 text-primary">Subject Performance (Avg Marks)</h4>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="subjectChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 3: Cheating Events / Flags Distribution -->
+    <div class="col-lg-6">
+        <div class="card form-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4 text-primary">Security Flags Distribution</h4>
+                <div style="position: relative; height: 300px; display: flex; justify-content: center; align-items: center;">
+                    <canvas id="cheatingChart" style="max-height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart 4: Average Time Spent per Exam -->
+    <div class="col-lg-6">
+        <div class="card form-card">
+            <div class="card-body">
+                <h4 class="card-title mb-4 text-primary">Average Submission Time (Mins)</h4>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="timeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    function loadExamAnalytics(examId) {
+        window.location.href = `/analytics?exam_id=${examId}`;
+    }
+
+    // Chart Configuration Variables (Injected from Flask context)
+    const marksData = {{ charts.marks_data|tojson }};
+    const subjectData = {{ charts.subject_data|tojson }};
+    const cheatingData = {{ charts.cheating_data|tojson }};
+    const timeData = {{ charts.time_data|tojson }};
+
+    // Color definitions
+    const primaryColor = '#9381FF';
+    const primaryLight = 'rgba(147, 129, 255, 0.2)';
+    const textDark = '#1E2022';
+
+    // 1. Marks Distribution Chart
+    const ctxMarks = document.getElementById('marksChart').getContext('2d');
+    new Chart(ctxMarks, {
+        type: 'bar',
+        data: {
+            labels: marksData.labels,
+            datasets: [{
+                label: 'Number of Students',
+                data: marksData.values,
+                backgroundColor: primaryColor,
+                borderColor: primaryColor,
+                borderWidth: 1,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1 }
+                }
+            }
+        }
+    });
+
+    // 2. Subject Performance Chart
+    const ctxSubject = document.getElementById('subjectChart').getContext('2d');
+    new Chart(ctxSubject, {
+        type: 'bar',
+        data: {
+            labels: subjectData.labels,
+            datasets: [{
+                label: 'Average Score (%)',
+                data: subjectData.values,
+                backgroundColor: 'rgba(147, 129, 255, 0.85)',
+                borderColor: primaryColor,
+                borderWidth: 2,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y', // Horizontal bars
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+
+    // 3. Security Flags Doughnut Chart
+    const ctxCheating = document.getElementById('cheatingChart').getContext('2d');
+    new Chart(ctxCheating, {
+        type: 'doughnut',
+        data: {
+            labels: cheatingData.labels,
+            datasets: [{
+                data: cheatingData.values,
+                backgroundColor: [
+                    '#FF5A5F', // Red for missing face
+                    '#FFB800', // Yellow for looking away
+                    '#9381FF', // Violet for multiple faces
+                    '#2EC4B6'  // Teal for lockdown escapes
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 12, padding: 15 }
+                }
+            }
+        }
+    });
+
+    // 4. Time Spent Chart
+    const ctxTime = document.getElementById('timeChart').getContext('2d');
+    new Chart(ctxTime, {
+        type: 'line',
+        data: {
+            labels: timeData.labels,
+            datasets: [{
+                label: 'Avg Completion Time (Mins)',
+                data: timeData.values,
+                backgroundColor: primaryLight,
+                borderColor: primaryColor,
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3,
+                pointBackgroundColor: primaryColor
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+</script>
+{% endblock %}

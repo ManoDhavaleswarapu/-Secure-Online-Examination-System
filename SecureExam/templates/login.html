@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Authentication - SecureExam{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-3">
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <i class="fa-solid fa-user-shield fa-3x mb-3 text-primary"></i>
+                    <h2 class="card-title mb-1 fw-bold">Welcome to SecureExam</h2>
+                    <p class="card-subtitle text-muted mt-2">Please register or log in to continue</p>
+                </div>
+
+                <!-- Tabs Navigation -->
+                <ul class="nav nav-pills nav-justified mb-4" id="pills-tab" role="tablist" style="background: var(--muted-bg); padding: 5px; border-radius: 10px;">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="pills-login-tab" data-bs-toggle="pill" data-bs-target="#pills-login" type="button" role="tab" aria-controls="pills-login" aria-selected="true" style="border-radius: 8px; font-weight: 600;">
+                            <i class="fa-solid fa-lock me-1"></i> Login
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link text-secondary" id="pills-register-tab" data-bs-toggle="pill" data-bs-target="#pills-register" type="button" role="tab" aria-controls="pills-register" aria-selected="false" style="border-radius: 8px; font-weight: 600;">
+                            <i class="fa-solid fa-user-plus me-1"></i> Register Student
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Tabs Content -->
+                <div class="tab-content" id="pills-tabContent">
+                    
+                    <!-- Login Panel -->
+                    <div class="tab-pane fade show active" id="pills-login" role="tabpanel" aria-labelledby="pills-login-tab">
+                        <form action="{{ url_for('login') }}" method="POST">
+                            <div class="mb-3">
+                                <label for="login-email" class="form-label fw-bold">Email Address</label>
+                                <input type="email" class="form-control" id="login-email" name="email" required placeholder="Enter email">
+                            </div>
+                            <div class="mb-4">
+                                <label for="login-password" class="form-label fw-bold">Password</label>
+                                <input type="password" class="form-control" id="login-password" name="password" required placeholder="Enter password">
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg py-2 fw-bold">
+                                    Sign In <i class="fa-solid fa-arrow-right ms-1"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Register Student Panel -->
+                    <div class="tab-pane fade" id="pills-register" role="tabpanel" aria-labelledby="pills-register-tab">
+                        <form action="{{ url_for('register') }}" method="POST">
+                            <div class="mb-3">
+                                <label for="reg-name" class="form-label fw-bold">Full Name</label>
+                                <input type="text" class="form-control" id="reg-name" name="name" required placeholder="Enter full name">
+                            </div>
+                            <div class="mb-3">
+                                <label for="reg-email" class="form-label fw-bold">Email Address</label>
+                                <input type="email" class="form-control" id="reg-email" name="email" required placeholder="Enter email">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="reg-dept" class="form-label fw-bold">Department</label>
+                                    <input type="text" class="form-control" id="reg-dept" name="department" required placeholder="e.g. CSE">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="reg-year" class="form-label fw-bold">Year</label>
+                                    <input type="number" class="form-control" id="reg-year" name="year" min="1" max="4" required placeholder="e.g. 3">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="reg-password" class="form-label fw-bold">Password</label>
+                                <input type="password" class="form-control" id="reg-password" name="password" required placeholder="Create password">
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg py-2 fw-bold">
+                                    Register Account <i class="fa-solid fa-circle-check ms-1"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

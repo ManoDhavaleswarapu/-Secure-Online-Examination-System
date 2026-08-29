@@ -1,0 +1,35 @@
+# Python bytecode and cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Agent skills folder and VSCode configurations
+.agents/
+.vscode/
+
+# Local database files
+instance/
+SecureExam/instance/
+*.db
+*.sqlite
+
+# Local environment configuration variables
+.env
+.env.local
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# App-generated dynamic files (avoid uploading test uploads and reports)
+SecureExam/static/camera/
+SecureExam/static/reports/

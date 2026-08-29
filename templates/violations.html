@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .violations-wrapper {
+        background-color: #0F172A !important;
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        min-height: 80vh;
+    }
+    
+    .violations-card {
+        background-color: #FFFFFF !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4) !important;
+        color: #000000 !important;
+    }
+    
+    .form-control-custom {
+        background-color: rgba(15, 23, 42, 0.6) !important;
+        border: 1px solid #475569 !important;
+        color: #FFFFFF !important;
+    }
+    
+    .form-control-custom:focus {
+        border-color: #3B82F6 !important;
+        box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25) !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+    
+    .violations-table th,
+    .violations-table td {
+        background-color: transparent !important;
+        color: #000000 !important;
+    }
+    
+    .timeline-card {
+        background-color: #F8FAFC !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    .timeline-item {
+        background-color: #FFFFFF !important;
+        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        color: #000000 !important;
+    }
+</style>
+
+<div class="violations-wrapper animate-fade-in">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white fw-bold"><i class="bi bi-shield-exclamation text-info"></i> Proctoring Security Violations Log</h2>
+            <p class="text-muted-custom mb-0">Grouped records of student infractions flagged during exams.</p>
+        </div>
+        <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-outline-light btn-sm btn-pill fw-semibold">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
+    <!-- Search input -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="position-relative" style="max-width: 380px; width: 100%;">
+                <input type="text" id="filterInput" class="form-control form-control-custom ps-5" placeholder="Search student name, email, or exam...">
+                <i class="bi bi-search position-absolute text-muted-custom" style="left: 1.25rem; top: 50%; transform: translateY(-50%);"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grouped Violations Table Card -->
+    <div class="card violations-card rounded-4 p-0 overflow-hidden mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 violations-table" id="violationsTable">
+                <thead>
+                    <tr class="border-bottom border-dark border-opacity-10" style="color: #000000 !important;">
+                        <th class="ps-4 py-3" style="color: #000000 !important;">Student</th>
+                        <th style="color: #000000 !important;">Exam Reference</th>
+                        <th class="text-center" style="width: 180px; color: #000000 !important;">Warnings Count</th>
+                        <th class="pe-4 text-end" style="width: 200px; color: #000000 !important;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in grouped_violations %}
+                    <!-- Parent Row -->
+                    <tr class="violation-row align-middle border-bottom border-dark border-opacity-5">
+                        <td class="ps-4">
+                            <strong class="text-dark">{{ group.student_name }}</strong><br>
+                            <span class="text-secondary small">{{ group.student_email }}</span>
+                        </td>
+                        <td>
+                            <span class="fw-semibold text-dark">{{ group.exam_title }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if group.count >= 3 %}
+                            <span class="badge bg-danger fs-7 px-3 py-1.5"><i class="bi bi-exclamation-octagon-fill"></i> {{ group.count }} Warnings</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark fs-7 px-3 py-1.5"><i class="bi bi-exclamation-triangle-fill"></i> {{ group.count }} Warnings</span>
+                            {% endif %}
+                        </td>
+                        <td class="pe-4 text-end">
+                            <button class="btn btn-sm btn-dark btn-pill fw-bold shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#details_{{ loop.index }}" aria-expanded="false" aria-controls="details_{{ loop.index }}">
+                                <i class="bi bi-clock-history"></i> Details <i class="bi bi-chevron-down ms-1"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    
+                    <!-- Collapsible Detail Row -->
+                    <tr class="collapse" id="details_{{ loop.index }}">
+                        <td colspan="4" class="p-4" style="background-color: rgba(0, 0, 0, 0.03) !important;">
+                            <div class="card timeline-card p-3 rounded-3 shadow-inner">
+                                <h6 class="fw-bold text-dark mb-3"><i class="bi bi-list-stars text-info"></i> Infraction Instance Timeline</h6>
+                                
+                                <div class="d-flex flex-column gap-3">
+                                    {% for v in group.list %}
+                                    <div class="p-3 timeline-item rounded-3 shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                                        <div>
+                                            <span class="text-secondary small d-block mb-1"><i class="bi bi-clock"></i> {{ v.timestamp.strftime('%Y-%m-%d %I:%M:%S %p') }}</span>
+                                            <p class="mb-0 text-dark fw-medium">{{ v.details }}</p>
+                                        </div>
+                                        <div class="text-end d-flex align-items-center gap-2">
+                                            {% if v.violation_type == 'face_mismatch' %}
+                                            <span class="badge bg-danger">Face Mismatch</span>
+                                            {% elif v.violation_type == 'tab_switch' %}
+                                            <span class="badge bg-warning text-dark">Tab Switch</span>
+                                            {% elif v.violation_type == 'copy_paste' %}
+                                            <span class="badge bg-secondary">Copy / Paste Block</span>
+                                            {% elif v.violation_type == 'mobile_detected' %}
+                                            <span class="badge bg-danger"><i class="bi bi-phone"></i> Mobile Phone Detected</span>
+                                            {% else %}
+                                            <span class="badge bg-info">{{ v.violation_type | capitalize }}</span>
+                                            {% endif %}
+                                            
+                                            <form action="{{ url_for('delete_violation', violation_id=v.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this violation log?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm px-2 py-0.5 btn-pill fw-semibold shadow-sm">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5" style="color: #000000 !important;">
+                            <i class="bi bi-shield-check fs-2 text-success mb-2 d-block"></i>
+                            No proctoring violations recorded yet. All sessions clean!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById("filterInput").addEventListener("keyup", function() {
+    let filterVal = this.value.toLowerCase();
+    let rows = document.querySelectorAll(".violation-row");
+    
+    rows.forEach(function(row) {
+        let text = row.innerText.toLowerCase();
+        if (text.includes(filterVal)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+            // Hide detail row if parent is hidden
+            let nextRow = row.nextElementSibling;
+            if (nextRow && nextRow.classList.contains("collapse")) {
+                nextRow.classList.remove("show");
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

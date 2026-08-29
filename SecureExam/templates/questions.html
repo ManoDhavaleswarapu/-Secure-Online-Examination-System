@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}Question Bank - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <a href="{{ url_for('faculty_dashboard') }}" class="btn btn-secondary btn-sm mb-3">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+                </a>
+                <h1 class="fw-bold mb-1 text-dark">Question Bank Manager</h1>
+                <p class="text-muted">Exam: <strong>{{ exam.title }}</strong> | Subject: {{ exam.subject }} | Duration: {{ exam.duration }} mins</p>
+            </div>
+            <div>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal">
+                    <i class="fa-solid fa-plus me-1"></i> Add Question
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- List of Existing Questions -->
+    <div class="col-12">
+        <div class="card form-card">
+            <div class="card-body">
+                <h3 class="card-title mb-4">Question List ({{ questions|length }} total)</h3>
+                
+                {% for q in questions %}
+                <div class="p-3 border rounded-3 mb-3 bg-white shadow-sm">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div class="fw-bold text-dark">Q{{ loop.index }}. {{ q.question }}</div>
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="badge-custom"><i class="fa-solid fa-tags me-1"></i>{{ q.type }}</span>
+                            <!-- Edit Button -->
+                            <button class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px; padding: 0; border: 1px solid var(--primary-color); color: var(--primary-color); background: transparent;" title="Edit Question" data-bs-toggle="modal" data-bs-target="#editQuestionModal_{{ q.question_id }}">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <!-- Delete Button -->
+                            <form action="{{ url_for('delete_question', question_id=q.question_id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this question?');">
+                                <button type="submit" class="btn btn-outline-danger d-inline-flex align-items-center justify-content-center" style="width: 32px; height: 32px; padding: 0; border: 1px solid var(--danger-color); color: var(--danger-color); background: transparent;" title="Delete Question">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                        
+                        {% if q.type == 'MCQ' %}
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-6"><small class="text-muted">A) {{ q.option1 }}</small></div>
+                            <div class="col-sm-6"><small class="text-muted">B) {{ q.option2 }}</small></div>
+                            <div class="col-sm-6"><small class="text-muted">C) {{ q.option3 }}</small></div>
+                            <div class="col-sm-6"><small class="text-muted">D) {{ q.option4 }}</small></div>
+                        </div>
+                        <div class="text-success fw-bold" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-square-check me-1"></i> Correct Answer: Option {{ q.answer }}
+                        </div>
+                        
+                        {% elif q.type == 'True/False' %}
+                        <div class="text-success fw-bold" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-square-check me-1"></i> Correct Answer: {{ q.answer }}
+                        </div>
+                        
+                        {% elif q.type == 'Short Answer' %}
+                        <div class="text-info fw-bold" style="font-size: 0.85rem;">
+                            <i class="fa-solid fa-circle-info me-1"></i> Grading Guideline Keywords:
+                            <span class="text-muted fw-normal">{{ q.answer }}</span>
+                        </div>
+                        {% endif %}
+                </div>
+
+                <!-- Edit Question Modal for {{ q.question_id }} -->
+                <div class="modal fade" id="editQuestionModal_{{ q.question_id }}" tabindex="-1" aria-labelledby="editQuestionModalLabel_{{ q.question_id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content border-0" style="background-color: var(--bg-color); border-radius: 16px;">
+                            <div class="modal-header border-bottom-0 pb-0" style="padding: 24px 24px 0 24px;">
+                                <h5 class="modal-title fw-bold text-primary" id="editQuestionModalLabel_{{ q.question_id }}"><i class="fa-solid fa-pen-to-square me-2"></i>Edit Question ({{ q.type }})</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <form action="{{ url_for('edit_question', question_id=q.question_id) }}" method="POST">
+                                <div class="modal-body" style="padding: 24px;">
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold">Question Type</label>
+                                        <input type="text" class="form-control bg-light" value="{{ q.type }}" readonly style="cursor: not-allowed;">
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="edit-q-text-{{ q.question_id }}" class="form-label fw-bold">Question Prompt</label>
+                                        <textarea class="form-control" id="edit-q-text-{{ q.question_id }}" name="question" rows="3" required placeholder="Type the question content here...">{{ q.question }}</textarea>
+                                    </div>
+
+                                    {% if q.type == 'MCQ' %}
+                                    <!-- MCQ Fields -->
+                                    <div class="p-3 bg-white border rounded-3 mb-3">
+                                        <h6 class="fw-bold text-primary mb-3">Multiple Choice Options</h6>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-opt1-{{ q.question_id }}" class="form-label fw-bold">Option 1 (A)</label>
+                                                <input type="text" class="form-control" id="edit-opt1-{{ q.question_id }}" name="option1" value="{{ q.option1 }}" required placeholder="Option A text">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-opt2-{{ q.question_id }}" class="form-label fw-bold">Option 2 (B)</label>
+                                                <input type="text" class="form-control" id="edit-opt2-{{ q.question_id }}" name="option2" value="{{ q.option2 }}" required placeholder="Option B text">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-opt3-{{ q.question_id }}" class="form-label fw-bold">Option 3 (C)</label>
+                                                <input type="text" class="form-control" id="edit-opt3-{{ q.question_id }}" name="option3" value="{{ q.option3 }}" required placeholder="Option C text">
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="edit-opt4-{{ q.question_id }}" class="form-label fw-bold">Option 4 (D)</label>
+                                                <input type="text" class="form-control" id="edit-opt4-{{ q.question_id }}" name="option4" value="{{ q.option4 }}" required placeholder="Option D text">
+                                            </div>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label for="edit-mcq-answer-{{ q.question_id }}" class="form-label fw-bold">Correct Option Number</label>
+                                            <select class="form-control" id="edit-mcq-answer-{{ q.question_id }}" name="mcq_answer">
+                                                <option value="1" {% if q.answer == '1' %}selected{% endif %}>Option 1 (A)</option>
+                                                <option value="2" {% if q.answer == '2' %}selected{% endif %}>Option 2 (B)</option>
+                                                <option value="3" {% if q.answer == '3' %}selected{% endif %}>Option 3 (C)</option>
+                                                <option value="4" {% if q.answer == '4' %}selected{% endif %}>Option 4 (D)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {% elif q.type == 'True/False' %}
+                                    <!-- True/False Fields -->
+                                    <div class="p-3 bg-white border rounded-3 mb-3">
+                                        <h6 class="fw-bold text-primary mb-3">True / False Answer</h6>
+                                        <div class="mb-2">
+                                            <label for="edit-tf-answer-{{ q.question_id }}" class="form-label fw-bold">Correct Statement Status</label>
+                                            <select class="form-control" id="edit-tf-answer-{{ q.question_id }}" name="tf_answer">
+                                                <option value="True" {% if q.answer == 'True' %}selected{% endif %}>True</option>
+                                                <option value="False" {% if q.answer == 'False' %}selected{% endif %}>False</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {% elif q.type == 'Short Answer' %}
+                                    <!-- Short Answer Fields -->
+                                    <div class="p-3 bg-white border rounded-3 mb-3">
+                                        <h6 class="fw-bold text-primary mb-3">Subjective Grading Guidelines</h6>
+                                        <div class="mb-2">
+                                            <label for="edit-sa-answer-{{ q.question_id }}" class="form-label fw-bold">Sample Correct Answer / Core Keywords</label>
+                                            <textarea class="form-control" id="edit-sa-answer-{{ q.question_id }}" name="sa_answer" rows="3" required placeholder="List key concepts, formulas, or phrases the system should check for evaluation...">{{ q.answer }}</textarea>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+
+                                </div>
+                                <div class="modal-footer border-top-0 pt-0" style="padding: 0 24px 24px 24px;">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fa-solid fa-folder-open fa-3x mb-3 text-secondary d-block"></i> No questions added to this exam yet.
+                </div>
+                {% endfor %}
+
+                <hr class="mt-4 mb-3">
+                <form action="{{ url_for('set_exam_status', exam_id=exam.exam_id) }}" method="POST">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <label for="camera_required" class="fw-bold mb-0 text-dark" style="font-size: 0.95rem;">
+                                Webcam Proctoring Mode:
+                            </label>
+                            <select name="camera_required" id="camera_required" class="form-select py-1" style="width: auto; min-width: 130px; padding-left: 16px !important; padding-right: 36px !important; font-size: 0.9rem; border-radius: 8px;">
+                                <option value="1" {% if exam.camera_required %}selected{% endif %}>Enabled</option>
+                                <option value="0" {% if not exam.camera_required %}selected{% endif %}>Disabled</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <button type="submit" name="status_action" value="save" class="btn btn-secondary py-2 px-4" style="min-width: 140px; border-radius: 8px;">
+                                <i class="fa-solid fa-floppy-disk me-2"></i> Save Test
+                            </button>
+                            <button type="submit" name="status_action" value="live" class="btn btn-success py-2 px-4" style="min-width: 140px; border-radius: 8px; background-color: var(--success-color); border-color: var(--success-color);">
+                                <i class="fa-solid fa-circle-play me-2"></i> Live Test
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Question Modal -->
+<div class="modal fade" id="addQuestionModal" tabindex="-1" aria-labelledby="addQuestionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content border-0" style="background-color: var(--bg-color); border-radius: 16px;">
+            <div class="modal-header border-bottom-0 pb-0" style="padding: 24px 24px 0 24px;">
+                <h5 class="modal-title fw-bold text-primary" id="addQuestionModalLabel"><i class="fa-solid fa-circle-question me-2"></i>Create New Question</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('add_question', exam_id=exam.exam_id) }}" method="POST">
+                <div class="modal-body" style="padding: 24px;">
+                    
+                    <div class="mb-3">
+                        <label for="q-type" class="form-label fw-bold">Question Type</label>
+                        <select class="form-control" id="q-type" name="type" required onchange="handleTypeChange(this.value)">
+                            <option value="MCQ">Multiple Choice (MCQ)</option>
+                            <option value="True/False">True / False</option>
+                            <option value="Short Answer">Short Answer (Subjective)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="q-text" class="form-label fw-bold">Question Prompt</label>
+                        <textarea class="form-control" id="q-text" name="question" rows="3" required placeholder="Type the question content here..."></textarea>
+                    </div>
+
+                    <!-- MCQ Specific Fields -->
+                    <div id="mcq-fields" class="p-3 bg-white border rounded-3 mb-3">
+                        <h6 class="fw-bold text-primary mb-3">Multiple Choice Options</h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="opt1" class="form-label fw-bold">Option 1 (A)</label>
+                                <input type="text" class="form-control" id="opt1" name="option1" placeholder="Option A text">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="opt2" class="form-label fw-bold">Option 2 (B)</label>
+                                <input type="text" class="form-control" id="opt2" name="option2" placeholder="Option B text">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="opt3" class="form-label fw-bold">Option 3 (C)</label>
+                                <input type="text" class="form-control" id="opt3" name="option3" placeholder="Option C text">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="opt4" class="form-label fw-bold">Option 4 (D)</label>
+                                <input type="text" class="form-control" id="opt4" name="option4" placeholder="Option D text">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label for="mcq-answer" class="form-label fw-bold">Correct Option Number</label>
+                            <select class="form-control" id="mcq-answer" name="mcq_answer">
+                                <option value="1">Option 1 (A)</option>
+                                <option value="2">Option 2 (B)</option>
+                                <option value="3">Option 3 (C)</option>
+                                <option value="4">Option 4 (D)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- True/False Specific Fields (Initially Hidden) -->
+                    <div id="tf-fields" class="p-3 bg-white border rounded-3 mb-3" style="display: none;">
+                        <h6 class="fw-bold text-primary mb-3">True / False Answer</h6>
+                        <div class="mb-2">
+                            <label for="tf-answer" class="form-label fw-bold">Correct Statement Status</label>
+                            <select class="form-control" id="tf-answer" name="tf_answer">
+                                <option value="True">True</option>
+                                <option value="False">False</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Short Answer Specific Fields (Initially Hidden) -->
+                    <div id="sa-fields" class="p-3 bg-white border rounded-3 mb-3" style="display: none;">
+                        <h6 class="fw-bold text-primary mb-3">Subjective Grading Guidelines</h6>
+                        <div class="mb-2">
+                            <label for="sa-answer" class="form-label fw-bold">Sample Correct Answer / Core Keywords</label>
+                            <textarea class="form-control" id="sa-answer" name="sa_answer" rows="3" placeholder="List key concepts, formulas, or phrases the system should check for evaluation..."></textarea>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer border-top-0 pt-0" style="padding: 0 24px 24px 24px;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Question</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function handleTypeChange(type) {
+        const mcq = document.getElementById('mcq-fields');
+        const tf = document.getElementById('tf-fields');
+        const sa = document.getElementById('sa-fields');
+
+        // Reset visibility
+        mcq.style.display = 'none';
+        tf.style.display = 'none';
+        sa.style.display = 'none';
+
+        // Reset requirements
+        document.getElementById('opt1').required = false;
+        document.getElementById('opt2').required = false;
+        document.getElementById('opt3').required = false;
+        document.getElementById('opt4').required = false;
+        document.getElementById('sa-answer').required = false;
+
+        if (type === 'MCQ') {
+            mcq.style.display = 'block';
+            document.getElementById('opt1').required = true;
+            document.getElementById('opt2').required = true;
+            document.getElementById('opt3').required = true;
+            document.getElementById('opt4').required = true;
+        } else if (type === 'True/False') {
+            tf.style.display = 'block';
+        } else if (type === 'Short Answer') {
+            sa.style.display = 'block';
+            document.getElementById('sa-answer').required = true;
+        }
+    }
+    
+    // Set initial configuration
+    window.addEventListener('DOMContentLoaded', () => {
+        handleTypeChange('MCQ');
+    });
+</script>
+{% endblock %}

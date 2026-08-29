@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Premium Non-Vibrant Muted Palette for About Page */
+    .about-wrapper {
+        background-color: #0F172A !important; /* Dark Slate Blue */
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        min-height: 80vh;
+    }
+    
+    .about-card {
+        background-color: #1E293B !important; /* Contrast Muted Slate-800 */
+        border: 1px solid #334155 !important; /* Subtle Border */
+        box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4) !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+    
+    .list-group-item-custom {
+        background-color: transparent !important;
+        color: #E2E8F0 !important;
+        border-color: #334155 !important;
+    }
+    
+    .tech-badge {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: #FFFFFF !important;
+    }
+</style>
+
+<div class="about-wrapper animate-fade-in">
+    <div class="container" style="max-width: 800px;">
+        <!-- Header -->
+        <div class="mb-4 text-center">
+            <div class="d-inline-flex align-items-center justify-content-center bg-white bg-opacity-5 text-white rounded-circle p-3 mb-2" style="width: 60px; height: 60px; border: 1px solid rgba(255, 255, 255, 0.1);">
+                <i class="bi bi-info-circle-fill fs-3 text-white"></i>
+            </div>
+            <h2 class="fw-bold text-white">About SecureExam Platform</h2>
+            <p class="text-muted-custom">A premium web-based proctoring and assessment solution</p>
+        </div>
+
+        <!-- Details Card -->
+        <div class="card about-card p-4 mb-4 rounded-4">
+            <p class="lead text-white mb-4" style="line-height: 1.7;">
+                SecureExam is a full-stack educational assessment portal built to protect the integrity of online examinations while maintaining a modern, user-friendly LMS experience.
+            </p>
+
+            <h5 class="fw-bold mb-3 text-white"><i class="bi bi-cpu text-info me-1"></i> Technology Stack</h5>
+            <div class="row g-2 mb-4">
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">🐍 Python 3.13</span></div>
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">🌶️ Flask Framework</span></div>
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">🗄️ SQLite & SQLAlchemy</span></div>
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">🎨 Bootstrap 5.3.3</span></div>
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">🤖 face-api.js (TF.js)</span></div>
+                <div class="col-6 col-sm-4"><span class="badge tech-badge w-100 py-2 fs-6 fw-medium">📄 ReportLab PDF API</span></div>
+            </div>
+
+            <h5 class="fw-bold mb-3 text-white"><i class="bi bi-check-all text-info me-1"></i> Implemented Features</h5>
+            <ul class="list-group list-group-flush mb-0 small">
+                <li class="list-group-item list-group-item-custom px-0"><i class="bi bi-shield-check text-success me-2"></i> **Role-Based Portals**: Separate dashboard interfaces for Administrators, Faculty, and Students.</li>
+                <li class="list-group-item list-group-item-custom px-0"><i class="bi bi-shield-check text-success me-2"></i> **Client-Side Face Proctoring**: Pre-exam registration, live face tracking, and mismatch alarms.</li>
+                <li class="list-group-item list-group-item-custom px-0"><i class="bi bi-shield-check text-success me-2"></i> **Cheating Protections**: Active tab shifting logs, disabled context menus, copy-paste block hooks.</li>
+                <li class="list-group-item list-group-item-custom px-0"><i class="bi bi-shield-check text-success me-2"></i> **Evaluation & Grades**: Auto-marked exams, dynamic statistics charts, and leaderboard index.</li>
+                <li class="list-group-item list-group-item-custom px-0"><i class="bi bi-shield-check text-success me-2"></i> **Official PDF Downloads**: Generates academic grading sheets dynamically.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

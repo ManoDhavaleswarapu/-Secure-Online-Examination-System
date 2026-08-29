@@ -1,0 +1,537 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+    --bg-color: #F8FAFC;
+    --primary-color: #1E40AF;
+    --primary-hover: #1D4ED8;
+    --primary-light: #EFF6FF;
+    --secondary-color: #3B82F6;
+    --accent-color: #D97706;
+    --accent-hover: #B45309;
+    --text-dark: #0F172A;
+    --text-light: #F8FAFC;
+    --muted-color: #64748B;
+    --muted-bg: #F1F5F9;
+    --border-color: #E2E8F0;
+    --danger-color: #EF4444;
+    --success-color: #10B981;
+    --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    --hover-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+    --gradient-primary: linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%);
+    --gradient-dark: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+    --gradient-accent: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
+}
+
+body {
+    background-color: var(--bg-color) !important;
+    color: var(--text-dark);
+    font-family: 'Outfit', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Navbar Styling */
+.navbar {
+    background-color: rgba(255, 255, 255, 0.8) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.02) !important;
+    transition: all 0.3s ease;
+}
+
+.navbar-brand {
+    font-weight: 800;
+    color: var(--primary-color) !important;
+    letter-spacing: -0.5px;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+}
+
+.nav-link {
+    color: var(--text-dark) !important;
+    font-weight: 600;
+    margin-right: 10px;
+    padding: 8px 16px !important;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.nav-link:hover {
+    color: var(--primary-color) !important;
+    background-color: var(--primary-light);
+}
+
+.nav-link.active {
+    color: var(--primary-color) !important;
+    background-color: var(--primary-light);
+    font-weight: 700;
+}
+
+/* Main Container */
+.main-content {
+    flex: 1;
+    padding-top: 40px;
+    padding-bottom: 60px;
+}
+
+/* Base Cards - Light, clean, premium layout */
+.card {
+    background-color: #FFFFFF !important;
+    color: var(--text-dark) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--card-shadow) !important;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important;
+    overflow: hidden;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--hover-shadow) !important;
+}
+
+.card-title {
+    font-weight: 700;
+    color: var(--text-dark) !important;
+}
+
+.card-subtitle {
+    color: var(--muted-color) !important;
+}
+
+.card-body {
+    padding: 2.25rem !important;
+}
+
+/* Specific styling for white form cards with left brand line */
+.form-card {
+    border-left: 4px solid var(--primary-color) !important;
+}
+
+.form-card .card-title {
+    color: var(--primary-color) !important;
+}
+
+/* Dark/Primary Gradient Cards (e.g., student profile card or stat card) */
+.card.text-white, .stat-card {
+    background: var(--gradient-primary) !important;
+    color: var(--text-light) !important;
+    border: none !important;
+    box-shadow: 0 10px 25px rgba(30, 64, 175, 0.15) !important;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important;
+}
+
+.card.text-white:hover, .stat-card:hover {
+    box-shadow: 0 15px 35px rgba(30, 64, 175, 0.25) !important;
+    transform: translateY(-6px) !important;
+}
+
+.card.text-white .card-title, .stat-card .card-title, .stat-card .fw-bold {
+    color: var(--text-light) !important;
+}
+
+.card.text-white .card-subtitle, .stat-card .card-subtitle {
+    color: rgba(248, 250, 252, 0.8) !important;
+}
+
+/* Override light text helper classes inside standard light cards for WCAG contrast */
+.card:not(.text-white):not(.stat-card) .text-light,
+.card:not(.text-white):not(.stat-card) .text-light-50 {
+    color: var(--text-dark) !important;
+    opacity: 0.75;
+}
+.card:not(.text-white):not(.stat-card) label.text-light {
+    color: var(--text-dark) !important;
+    opacity: 1;
+}
+
+/* List group overrides inside dark/gradient cards vs light cards */
+.list-group-item {
+    background-color: transparent !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-dark) !important;
+    padding: 12px 0;
+}
+
+.card.text-white .list-group-item {
+    border-color: rgba(248, 250, 252, 0.15) !important;
+    color: var(--text-light) !important;
+}
+
+/* Buttons - Premium blue brand controls */
+.btn-primary, .btn-submit, .btn-custom {
+    background-color: var(--primary-color) !important;
+    border-color: var(--primary-color) !important;
+    color: var(--text-light) !important;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 10px 24px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 4px 12px rgba(30, 64, 175, 0.2);
+    cursor: pointer;
+}
+
+.btn-primary:hover, .btn-submit:hover, .btn-custom:hover {
+    background-color: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(30, 64, 175, 0.35);
+}
+
+.btn-primary:active, .btn-submit:active {
+    transform: translateY(0);
+}
+
+.btn-secondary {
+    background-color: transparent !important;
+    border: 2px solid var(--border-color) !important;
+    color: var(--text-dark) !important;
+    font-weight: 600;
+    border-radius: 10px;
+    padding: 8px 22px;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background-color: var(--muted-bg) !important;
+    border-color: var(--border-color) !important;
+    transform: translateY(-2px);
+}
+
+/* Button light-custom is used inside dark cards */
+.card .btn-light-custom {
+    background-color: #FFFFFF !important;
+    color: var(--primary-color) !important;
+    border: none !important;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 10px 24px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.card .btn-light-custom:hover {
+    background-color: var(--primary-light) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Form Controls - Inputs & Selects */
+.form-control, .form-select {
+    border-radius: 10px;
+    padding: 12px 16px;
+    border: 2px solid var(--border-color);
+    background-color: #FFFFFF;
+    color: var(--text-dark);
+    font-weight: 500;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--secondary-color);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+    background-color: #FFFFFF;
+}
+
+/* Tab switcher inside cards (e.g. login tabs) */
+.card .nav-pills {
+    background-color: var(--muted-bg) !important;
+    padding: 6px !important;
+    border-radius: 12px !important;
+}
+
+.card .nav-pills .nav-link {
+    background-color: transparent !important;
+    color: var(--muted-color) !important;
+    border: none !important;
+    padding: 8px 16px !important;
+    border-radius: 8px !important;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+
+.card .nav-pills .nav-link.active {
+    background-color: #FFFFFF !important;
+    color: var(--primary-color) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05) !important;
+}
+
+.card .nav-pills .nav-link:hover:not(.active) {
+    color: var(--text-dark) !important;
+    background-color: rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Webcam Frame proctoring controls */
+.webcam-container {
+    position: relative;
+    border: 4px solid var(--primary-color);
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: #0F172A;
+    box-shadow: 0 12px 30px rgba(30, 64, 175, 0.18);
+}
+
+.webcam-video {
+    width: 100%;
+    height: auto;
+    transform: scaleX(-1);
+}
+
+.webcam-overlay {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background-color: rgba(15, 23, 42, 0.85);
+    color: #FFFFFF;
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Pulse indicator in live video stream */
+.webcam-overlay::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background-color: #10B981;
+    border-radius: 50%;
+    animation: flash 1.5s infinite;
+}
+
+/* Proctoring Warnings banner */
+.proctoring-status {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: 90%;
+    background-color: rgba(239, 68, 68, 0.95);
+    backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    padding: 12px 24px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.0rem;
+    box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+    display: none;
+    animation: pulse 1.5s infinite;
+    z-index: 9999;
+}
+
+/* Badges & Tags */
+.badge {
+    padding: 6px 12px !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+}
+
+.badge-custom {
+    background-color: var(--primary-light) !important;
+    color: var(--primary-color) !important;
+    border: 1px solid var(--border-color) !important;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.badge-warning-custom {
+    background-color: rgba(239, 68, 68, 0.1) !important;
+    color: var(--danger-color) !important;
+    border: 1px solid rgba(239, 68, 68, 0.2) !important;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+/* Exam Countdown Timer */
+.timer-badge {
+    font-family: 'Fira Code', monospace;
+    font-size: 1.3rem;
+    background-color: var(--accent-color) !important;
+    color: #FFFFFF;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+    display: inline-flex;
+    align-items: center;
+}
+
+.timer-card {
+    background: var(--gradient-primary);
+    color: #FFFFFF;
+    border-radius: 14px;
+    padding: 18px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 6px 20px rgba(30, 64, 175, 0.15);
+}
+
+/* Dashboard Statistics Cards */
+.stat-card {
+    border-radius: 18px !important;
+    padding: 28px !important;
+    position: relative;
+    overflow: hidden;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.stat-icon {
+    position: absolute;
+    right: 20px;
+    bottom: 15px;
+    font-size: 4rem;
+    opacity: 0.18;
+    color: #FFFFFF;
+    pointer-events: none;
+}
+
+.stat-number {
+    font-family: 'Fira Sans', sans-serif;
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-top: 8px;
+    margin-bottom: 0;
+    color: #FFFFFF !important;
+}
+
+/* Tables Styling */
+.table {
+    margin-bottom: 0;
+}
+
+.table th {
+    font-weight: 700;
+    color: var(--muted-color);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--border-color);
+    padding: 14px 16px;
+}
+
+.table td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 500;
+}
+
+.table-hover tbody tr:hover {
+    background-color: var(--primary-light) !important;
+}
+
+/* Footer Styling */
+footer {
+    background-color: #FFFFFF;
+    border-top: 1px solid var(--border-color);
+    padding: 24px 0;
+    color: var(--muted-color);
+    font-weight: 500;
+    margin-top: auto;
+}
+
+/* Modals */
+.modal-content {
+    background-color: #FFFFFF !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--border-color) !important;
+}
+
+.modal-footer {
+    border-top: 1px solid var(--border-color) !important;
+}
+
+/* Animations */
+@keyframes flash {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.015); }
+    100% { transform: scale(1); }
+}
+
+/* Custom styling for nav tabs/pills inside white form-cards */
+.form-card .nav-pills .nav-link {
+    color: var(--text-dark) !important;
+    background-color: transparent !important;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    font-weight: 600;
+}
+
+.form-card .nav-pills .nav-link.active {
+    background-color: var(--primary-color) !important;
+    color: var(--text-light) !important;
+    border-color: var(--primary-color) !important;
+}
+
+.form-card .nav-pills .nav-link:hover:not(.active) {
+    color: var(--primary-color) !important;
+    background-color: var(--primary-light) !important;
+}
+
+/* Prevent background card hover updates and rendering conflicts when modal is active */
+body.modal-open .card {
+    transform: none !important;
+    transition: none !important;
+    pointer-events: none !important;
+}
+
+/* Custom flat tab navigation without button boxes or white borders */
+.nav-tabs {
+    border-bottom: 2px solid var(--border-color) !important;
+    gap: 8px;
+}
+
+.nav-tabs .nav-item {
+    margin-bottom: -2px; /* overlap border precisely */
+}
+
+.nav-tabs .nav-link {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+    color: var(--muted-color) !important;
+    padding: 12px 20px !important;
+    font-weight: 700 !important;
+    font-size: 1rem;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    border-radius: 0 !important;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--primary-color) !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid var(--primary-color) !important;
+}
+
+.nav-tabs .nav-link:hover:not(.active) {
+    color: var(--primary-color) !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+}

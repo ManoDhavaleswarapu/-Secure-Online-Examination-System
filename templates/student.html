@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2">
+    <!-- Welcome Header -->
+    <div class="mb-4">
+        <h2>🎓 Student Portal Dashboard</h2>
+        <p class="text-muted">Welcome back, <strong>{{ current_user.name }}</strong>! Check your active exams and recent grades below.</p>
+    </div>
+
+    <!-- Student Profile Details Window -->
+    <div class="card window-premium window-royal mb-4">
+        <div class="card-body p-4 text-white">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-inline-flex align-items-center justify-content-center text-white rounded-circle p-2.5" style="width: 52px; height: 52px; background-color: rgba(255, 255, 255, 0.2) !important;">
+                        <i class="bi bi-person-badge fs-4" style="color: #FFFFFF !important;"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-white">{{ current_user.name }} <span class="badge bg-white text-primary ms-2 fs-6" style="vertical-align: middle;"><i class="bi bi-mortarboard-fill"></i> {{ current_user.class_name if current_user.class_name else 'N/A' }}</span></h4>
+                        <p class="mb-0 text-white-50 small"><i class="bi bi-envelope-fill me-1"></i> {{ current_user.email }}</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-white text-primary px-3 py-2 fs-7 fw-bold shadow-sm">
+                        <i class="bi bi-mortarboard-fill me-1"></i> Class: {{ current_user.class_name if current_user.class_name else 'N/A' }}
+                    </span>
+                    <span class="badge bg-white text-success px-3 py-2 fs-7 fw-bold shadow-sm">
+                        <i class="bi bi-shield-check me-1"></i> Student Account Verified
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <a href="#availableExams" class="text-decoration-none">
+                <div class="card window-premium window-slate p-4 card-hover animate-fade-in">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Available Exams</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ exams|length }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-file-earmark-text fs-4" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6">
+            <a href="#gradebook" class="text-decoration-none">
+                <div class="card window-premium window-indigo p-4 card-hover animate-fade-in">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Completed Exams</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ results|length }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-check-circle fs-4" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Available Exams Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4" id="availableExams">
+        <h3 class="fw-bold text-secondary-emphasis mb-0"><i class="bi bi-book-half text-primary"></i> Available Examinations</h3>
+        <span class="badge bg-primary">{{ exams|length }} Exams Published</span>
+    </div>
+
+    <div class="row g-4 mb-5">
+        {% for exam in exams %}
+        <div class="col-md-6 col-xl-4 mb-4">
+            {% set estatus = exam.get_status() %}
+            {% if estatus == 'active' %}
+                {% set win_class = 'window-royal' %}
+            {% elif estatus == 'upcoming' %}
+                {% set win_class = 'window-slate' %}
+            {% else %}
+                {% set win_class = 'window-indigo' %}
+            {% endif %}
+            
+            <div class="card window-premium {{ win_class }} h-100">
+                <div class="card-body d-flex flex-column p-4 text-white">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="d-inline-flex align-items-center justify-content-center text-white rounded-circle p-2" style="width: 44px; height: 44px; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-file-earmark-check-fill fs-5" style="color: #FFFFFF !important;"></i>
+                        </div>
+                        
+                        {% if estatus == 'active' %}
+                            <span class="badge bg-white text-success px-3 py-1.5 fw-bold">Active Now</span>
+                        {% elif estatus == 'upcoming' %}
+                            <span class="badge bg-white text-warning px-3 py-1.5 fw-bold">Upcoming</span>
+                        {% else %}
+                            <span class="badge bg-white text-dark px-3 py-1.5 fw-bold">Ended</span>
+                        {% endif %}
+                    </div>
+
+                    <h4 class="fw-bold mb-2 text-white">{{ exam.title }}</h4>
+                    <p class="text-white small mb-3" style="opacity: 0.85;">Course Name: <strong class="text-white">{{ exam.subject }}</strong></p>
+                    
+                    <div class="bg-white bg-opacity-10 rounded-3 p-3 mb-4 flex-grow-1 text-white">
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">Exam Date:</span>
+                            <span class="fw-bold text-white">{{ exam.date }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">Start Window:</span>
+                            <span class="fw-bold text-white">{{ exam.start_time.strftime("%I:%M %p") if exam.start_time else "Not Set" }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-white">
+                            <span style="opacity: 0.8;">End Window:</span>
+                            <span class="fw-bold text-white">{{ exam.end_time.strftime("%I:%M %p") if exam.end_time else "Not Set" }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small text-white">
+                            <span style="opacity: 0.8;">Duration:</span>
+                            <span class="fw-bold text-white">{{ exam.duration }} Minutes</span>
+                        </div>
+                    </div>
+
+                    {% if estatus == 'active' %}
+                    <div class="mt-auto">
+                        {% if exam.id in completed_exam_ids %}
+                        <button class="btn btn-outline-light btn-sm w-100 py-2 btn-pill fw-bold" disabled>
+                            <i class="bi bi-check-circle-fill"></i> Already Attempted
+                        </button>
+                        {% else %}
+                        <a href="{{ url_for('instructions', exam_id=exam.id) }}" class="btn btn-light btn-sm w-100 py-2 btn-pill fw-bold text-primary shadow-sm">
+                            <i class="bi bi-play-fill"></i> Start Exam
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="mt-auto">
+                        <button class="btn btn-outline-light btn-sm w-100 py-2 btn-pill" style="opacity: 0.65;" disabled>
+                            <i class="bi bi-lock-fill"></i> Unavailable (Locked)
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-warning rounded-3 shadow-sm py-4 text-center">
+                <i class="bi bi-info-circle fs-3 mb-2 d-block"></i>
+                No examinations are currently scheduled or published.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Results Section (Separate Window) -->
+    <div class="card window-premium window-indigo mb-5" id="gradebook">
+        <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3 d-flex justify-content-between align-items-center">
+            <h4 class="fw-bold mb-0 text-white"><i class="bi bi-bar-chart-line-fill"></i> My Gradebook & Reports</h4>
+            <span class="badge bg-white text-primary fw-semibold">Academic Scorecard</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive bg-transparent text-white">
+                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                    <thead>
+                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                            <th class="ps-4">Exam Reference</th>
+                            <th>Score Obtained</th>
+                            <th>Grade Percentage</th>
+                            <th>Outcome Status</th>
+                            <th class="pe-4 text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in results %}
+                        <tr class="border-bottom border-white border-opacity-5">
+                            <td class="ps-4 py-3">
+                                <strong class="text-white">Exam ID: {{ result.exam_id }}</strong><br>
+                                <small class="text-white-50">Subject: {{ result.exam.subject if result.exam else "N/A" }}</small>
+                            </td>
+                            <td class="text-white">{{ result.marks }} / {{ result.total_questions }}</td>
+                            <td class="fw-bold text-white">{{ "%.2f"|format(result.percentage) }}%</td>
+                            <td>
+                                {% if result.status == "PASS" %}
+                                <span class="badge bg-white text-success px-3 py-1.5 fw-bold">PASS</span>
+                                {% else %}
+                                <span class="badge bg-white text-danger px-3 py-1.5 fw-bold">FAIL</span>
+                                {% endif %}
+                            </td>
+                            <td class="pe-4 text-end">
+                                <a href="{{ url_for('view_result', result_id=result.id) }}" class="btn btn-light btn-sm px-3 py-1.5 btn-pill fw-bold text-primary shadow-sm">
+                                    <i class="bi bi-eye"></i> View Result
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-white-50">
+                                <i class="bi bi-journal-x fs-2 mb-2 d-block"></i>
+                                No examination scores available. Take an exam to see your results!
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

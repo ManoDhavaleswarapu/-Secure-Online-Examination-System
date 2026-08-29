@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+<h2>Edit Question</h2>
+
+<form method="POST">
+
+<select name="type" class="form-control mb-3">
+
+<option value="MCQ">MCQ</option>
+
+<option value="True/False">True/False</option>
+
+<option value="Short Answer">Short Answer</option>
+
+</select>
+
+<textarea
+name="question"
+class="form-control mb-3">{{ question.question }}</textarea>
+
+<input
+type="text"
+name="option1"
+class="form-control mb-2"
+value="{{ question.option1 }}">
+
+<input
+type="text"
+name="option2"
+class="form-control mb-2"
+value="{{ question.option2 }}">
+
+<input
+type="text"
+name="option3"
+class="form-control mb-2"
+value="{{ question.option3 }}">
+
+<input
+type="text"
+name="option4"
+class="form-control mb-3"
+value="{{ question.option4 }}">
+
+<input
+type="text"
+name="answer"
+class="form-control mb-3"
+value="{{ question.answer }}">
+
+<button class="btn btn-success">
+
+Update Question
+
+</button>
+
+</form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Styling for the role selection tabs on the Registered Accounts card */
+    #accountsTab .nav-link {
+        color: #475569 !important; /* Dark Grey color for inactive tabs */
+        background-color: transparent !important;
+        transition: all 0.2s ease-in-out;
+    }
+    #accountsTab .nav-link.active {
+        color: #FFFFFF !important; /* White color for active tab */
+        background-color: #2563EB !important; /* Blue background for active tab */
+    }
+    #accountsTab .nav-link:hover:not(.active) {
+        color: #0F172A !important; /* Highlight hover color */
+        background-color: rgba(0, 0, 0, 0.05) !important;
+    }
+</style>
+
+<div class="container mt-2">
+    <div class="mb-4">
+        <h2>🛠️ Administrator Control Panel</h2>
+        <p class="text-muted">Global system statistics, faculty provisioning, and exam monitoring control center</p>
+    </div>
+    
+    <!-- Quick Stats Cards (Contrasting Steel Theme) -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <a href="#registeredAccounts" class="text-decoration-none">
+                <div class="card window-premium window-slate p-4 h-100 card-hover">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Total User Accounts</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ total_users }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-people-fill" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-4">
+            <a href="#examsCatalog" class="text-decoration-none">
+                <div class="card window-premium window-indigo p-4 h-100 card-hover">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Exams Configured</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ total_exams }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-journal-text" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        
+        <div class="col-md-4">
+            <a href="#gradedSheets" class="text-decoration-none">
+                <div class="card window-premium window-emerald p-4 h-100 card-hover">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="text-white text-uppercase small fw-bold mb-1" style="opacity: 0.85;">Graded Answer Sheets</h6>
+                            <h2 class="fw-bold mb-0 text-white">{{ total_results }}</h2>
+                        </div>
+                        <div class="text-white rounded-3 p-3 fs-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.2) !important;">
+                            <i class="bi bi-check2-circle" style="color: #FFFFFF !important;"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Faculty Provisioning Panel (Muted Steel Contrast Card) -->
+        <div class="col-lg-5">
+            <div class="card window-premium window-slate h-100">
+                <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3">
+                    <h5 class="fw-bold mb-0 text-white"><i class="bi bi-person-plus-fill me-1"></i> Provision Faculty Account</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form action="/admin/create_faculty" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label text-white fw-medium small">Faculty Name</label>
+                            <input type="text" name="name" class="form-control bg-dark bg-opacity-20 border-secondary border-opacity-40 text-white" placeholder="Dr. Sarah Connor" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-white fw-medium small">Email Address</label>
+                            <input type="email" name="email" class="form-control bg-dark bg-opacity-20 border-secondary border-opacity-40 text-white" placeholder="sarah.c@university.edu" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label text-white fw-medium small">Temporary Password</label>
+                            <input type="password" name="password" class="form-control bg-dark bg-opacity-20 border-secondary border-opacity-40 text-white" placeholder="••••••••" required>
+                        </div>
+                        <button type="submit" class="btn btn-light w-100 fw-bold btn-pill text-primary shadow-sm">
+                            <i class="bi bi-person-check-fill me-1"></i> Create Faculty Account
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Accounts Catalog (Dark Indigo Contrast Card) -->
+        <div class="col-lg-7">
+            <div class="card window-premium window-indigo h-100" id="registeredAccounts">
+                <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3">
+                    <h5 class="fw-bold mb-0 text-white"><i class="bi bi-people-fill me-1"></i> Registered Accounts</h5>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Tabs Navigation -->
+                    <ul class="nav nav-pills nav-fill bg-white bg-opacity-5 p-1 rounded-3 my-3 mx-4" id="accountsTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active btn-pill fw-bold btn-sm py-1.5" id="students-tab" data-bs-toggle="tab" data-bs-target="#students-pane" type="button" role="tab" aria-controls="students-pane" aria-selected="true">
+                                <i class="bi bi-mortarboard-fill me-1"></i> Students
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link btn-pill fw-bold btn-sm py-1.5" id="faculties-tab" data-bs-toggle="tab" data-bs-target="#faculties-pane" type="button" role="tab" aria-controls="faculties-pane" aria-selected="false">
+                                <i class="bi bi-person-workspace me-1"></i> Faculty
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link btn-pill fw-bold btn-sm py-1.5" id="admins-tab" data-bs-toggle="tab" data-bs-target="#admins-pane" type="button" role="tab" aria-controls="admins-pane" aria-selected="false">
+                                <i class="bi bi-shield-lock-fill me-1"></i> Admins
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="accountsTabContent" style="max-height: 380px; overflow-y: auto;">
+                        <!-- STUDENTS PANE -->
+                        <div class="tab-pane fade show active" id="students-pane" role="tabpanel" aria-labelledby="students-tab" tabindex="0">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                                    <thead>
+                                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                                            <th class="ps-4">Name / Email</th>
+                                            <th>Class Section</th>
+                                            <th>College / University</th>
+                                            <th class="pe-4 text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set student_count = namespace(value=0) %}
+                                        {% for u in users if u.role == 'student' %}
+                                        {% set student_count.value = student_count.value + 1 %}
+                                        <tr class="border-bottom border-white border-opacity-5">
+                                            <td class="ps-4 py-3">
+                                                <strong class="text-white">{{ u.name }}</strong><br>
+                                                <small class="text-white-50">{{ u.email }}</small>
+                                            </td>
+                                            <td>
+                                                <strong class="text-white">{{ u.class_name if u.class_name else 'N/A' }}</strong>
+                                            </td>
+                                            <td>
+                                                <strong class="text-white">{{ u.college_name if u.college_name else 'N/A' }}</strong>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                {% if u.id != current_user.id %}
+                                                <form action="/admin/delete_user/{{ u.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this account?');">
+                                                    <button type="submit" class="btn btn-sm btn-light text-danger fw-bold btn-pill px-2.5 py-1 shadow-sm">
+                                                        <i class="bi bi-trash-fill"></i> Delete
+                                                    </button>
+                                                </form>
+                                                {% else %}
+                                                <span class="text-white-50 small">Current Session</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                        {% if student_count.value == 0 %}
+                                        <tr>
+                                            <td colspan="4" class="text-center py-4 text-white-50">No registered students found.</td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- FACULTY PANE -->
+                        <div class="tab-pane fade" id="faculties-pane" role="tabpanel" aria-labelledby="faculties-tab" tabindex="0">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                                    <thead>
+                                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                                            <th class="ps-4">Faculty Name</th>
+                                            <th>Email Address</th>
+                                            <th class="pe-4 text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set faculty_count = namespace(value=0) %}
+                                        {% for u in users if u.role == 'faculty' %}
+                                        {% set faculty_count.value = faculty_count.value + 1 %}
+                                        <tr class="border-bottom border-white border-opacity-5">
+                                            <td class="ps-4 py-3">
+                                                <strong class="text-white">{{ u.name }}</strong>
+                                            </td>
+                                            <td>
+                                                <span class="text-white-50">{{ u.email }}</span>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                {% if u.id != current_user.id %}
+                                                <form action="/admin/delete_user/{{ u.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this account?');">
+                                                    <button type="submit" class="btn btn-sm btn-light text-danger fw-bold btn-pill px-2.5 py-1 shadow-sm">
+                                                        <i class="bi bi-trash-fill"></i> Delete
+                                                    </button>
+                                                </form>
+                                                {% else %}
+                                                <span class="text-white-50 small">Current Session</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                        {% if faculty_count.value == 0 %}
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-white-50">No registered faculty found.</td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- ADMINS PANE -->
+                        <div class="tab-pane fade" id="admins-pane" role="tabpanel" aria-labelledby="admins-tab" tabindex="0">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                                    <thead>
+                                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                                            <th class="ps-4">Admin Name</th>
+                                            <th>Email Address</th>
+                                            <th class="pe-4 text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set admin_count = namespace(value=0) %}
+                                        {% for u in users if u.role == 'admin' %}
+                                        {% set admin_count.value = admin_count.value + 1 %}
+                                        <tr class="border-bottom border-white border-opacity-5">
+                                            <td class="ps-4 py-3">
+                                                <strong class="text-white">{{ u.name }}</strong>
+                                            </td>
+                                            <td>
+                                                <span class="text-white-50">{{ u.email }}</span>
+                                            </td>
+                                            <td class="pe-4 text-end">
+                                                {% if u.id != current_user.id %}
+                                                <form action="/admin/delete_user/{{ u.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this account?');">
+                                                    <button type="submit" class="btn btn-sm btn-light text-danger fw-bold btn-pill px-2.5 py-1 shadow-sm">
+                                                        <i class="bi bi-trash-fill"></i> Delete
+                                                    </button>
+                                                </form>
+                                                {% else %}
+                                                <span class="text-white-50 small">Current Session</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                        {% if admin_count.value == 0 %}
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-white-50">No registered administrators found.</td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Exams Catalog Window -->
+    <div class="card window-premium window-slate mb-5" id="examsCatalog">
+        <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3">
+            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-journal-text me-1"></i> Global Examinations Catalog</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                    <thead>
+                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                            <th class="ps-4">Exam Title</th>
+                            <th>Subject</th>
+                            <th>Scheduled Date</th>
+                            <th>Time Parameters</th>
+                            <th>Proctor Status</th>
+                            <th class="pe-4 text-end">Status Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr class="border-bottom border-white border-opacity-5">
+                            <td class="ps-4 py-3">
+                                <strong class="text-white">{{ exam.title }}</strong>
+                            </td>
+                            <td>{{ exam.subject }}</td>
+                            <td>{{ exam.date }}</td>
+                            <td>{{ exam.start_time.strftime('%I:%M %p') }} - {{ exam.end_time.strftime('%I:%M %p') }} ({{ exam.duration }} mins)</td>
+                            <td>
+                                {% if exam.camera_enabled %}
+                                <span class="badge bg-white text-danger fw-bold"><i class="bi bi-camera-video-fill"></i> AI Webcam Active</span>
+                                {% else %}
+                                <span class="badge bg-white text-secondary fw-semibold">No Webcam Lock</span>
+                                {% endif %}
+                            </td>
+                            <td class="pe-4 text-end">
+                                {% if exam.status == 'published' %}
+                                <span class="badge bg-white text-success fw-bold">Published</span>
+                                {% else %}
+                                <span class="badge bg-white text-warning fw-bold">Draft</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-white-50">No examinations configured yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Proctoring Intrusion Alerts Window (Separate Window) -->
+    <div class="card window-premium window-crimson mb-5">
+        <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-shield-slash"></i> Global Proctoring Violations Log (Security Auditing)</h5>
+            <span class="badge bg-white text-danger fw-semibold">Intrusion Logs</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                    <thead>
+                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                            <th class="ps-4">Student Details</th>
+                            <th>Class Context</th>
+                            <th>Incident Type</th>
+                            <th>Details Logged</th>
+                            <th>Time</th>
+                            <th class="pe-4 text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in violations %}
+                        <tr class="border-bottom border-white border-opacity-5">
+                            <td class="ps-4 py-3">
+                                <strong class="text-white">{{ v.student.name }}</strong><br>
+                                <small class="text-white-50">{{ v.student.email }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark fs-8">Class: {{ v.student.class_name if v.student.class_name else 'N/A' }}</span><br>
+                                <small class="text-white-50">Subject: {{ v.exam.subject }}</small>
+                            </td>
+                            <td>
+                                {% if v.violation_type == 'mobile_detected' %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-phone-fill"></i> Mobile Intrusion</span>
+                                {% elif v.violation_type == 'face_mismatch' %}
+                                <span class="badge bg-danger"><i class="bi bi-person-bounding-box"></i> Face Mismatch</span>
+                                {% else %}
+                                <span class="badge bg-dark text-white"><i class="bi bi-people-fill"></i> Multiple Faces</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ v.details }}</td>
+                            <td>{{ v.timestamp.strftime('%Y-%m-%d %I:%M:%S %p') }}</td>
+                            <td class="pe-4 text-end">
+                                <form action="/delete_violation/{{ v.id }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this violation log?');">
+                                    <button type="submit" class="btn btn-sm btn-light text-danger fw-bold btn-pill px-2.5 py-1 shadow-sm">
+                                        <i class="bi bi-trash-fill"></i> Clear
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-white-50">
+                                <i class="bi bi-shield-check fs-3 mb-2 d-block text-success"></i> No violations recorded. System status clean.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graded Student Results & Reports Panel -->
+    <div class="card window-premium window-indigo mb-5" id="gradedSheets">
+        <div class="card-header bg-transparent border-bottom border-white border-opacity-10 py-3">
+            <h5 class="fw-bold mb-0 text-white"><i class="bi bi-bar-chart-line-fill me-1"></i> Graded Sheets & Academic Analytics Reports</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-borderless align-middle mb-0 text-white">
+                    <thead>
+                        <tr class="border-bottom border-white border-opacity-10 text-white-50">
+                            <th class="ps-4">Student Details</th>
+                            <th>Exam Title</th>
+                            <th>Subject</th>
+                            <th>Score Obtained</th>
+                            <th>Grade Percentage</th>
+                            <th class="pe-4 text-end">Outcome Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in results %}
+                        <tr class="border-bottom border-white border-opacity-5">
+                            <td class="ps-4 py-3">
+                                <strong class="text-white">{{ r.student.name }}</strong>
+                                {% if r.student.class_name %}
+                                <span class="badge bg-white text-primary ms-1" style="font-size: 0.75rem;"><i class="bi bi-mortarboard-fill"></i> {{ r.student.class_name }}</span>
+                                {% endif %}
+                                <br>
+                                <small class="text-white-50">Class: {{ r.student.class_name if r.student.class_name else 'N/A' }} | {{ r.student.email }}</small>
+                            </td>
+                            <td><strong>{{ r.exam.title }}</strong></td>
+                            <td>{{ r.exam.subject }}</td>
+                            <td>{{ r.score }} / {{ r.exam.questions|length }}</td>
+                            <td>
+                                {% set pct = (r.score / r.exam.questions|length * 100) if r.exam.questions|length > 0 else 0 %}
+                                {{ "%.2f" | format(pct) }}%
+                            </td>
+                            <td class="pe-4 text-end">
+                                {% set pct = (r.score / r.exam.questions|length * 100) if r.exam.questions|length > 0 else 0 %}
+                                {% if pct >= 50 %}
+                                <span class="badge bg-white text-success fw-bold">PASS</span>
+                                {% else %}
+                                <span class="badge bg-white text-danger fw-bold">FAIL</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-white-50">No graded sheets submitted yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

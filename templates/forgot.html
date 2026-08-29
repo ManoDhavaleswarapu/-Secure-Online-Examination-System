@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Premium Non-Vibrant Muted Palette for Forgot Password Page */
+    .forgot-wrapper {
+        background-color: #0F172A !important; /* Dark Slate Blue */
+        color: #E2E8F0 !important;
+        margin: -2rem -1rem;
+        padding: 4rem 2rem;
+        border-radius: 12px;
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .forgot-card {
+        background-color: #1E293B !important; /* Contrast Muted Slate-800 */
+        border: 1px solid #334155 !important; /* Subtle Border */
+        box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4) !important;
+        width: 100%;
+        max-width: 480px;
+    }
+    
+    .form-control-custom {
+        background-color: rgba(15, 23, 42, 0.6) !important;
+        border: 1px solid #475569 !important;
+        color: #FFFFFF !important;
+    }
+    
+    .form-control-custom:focus {
+        border-color: #3B82F6 !important;
+        box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25) !important;
+    }
+    
+    .text-muted-custom {
+        color: #94A3B8 !important;
+    }
+</style>
+
+<div class="forgot-wrapper animate-fade-in">
+    <div class="card forgot-card p-4 rounded-4">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-white bg-opacity-5 text-white rounded-circle p-3 mb-2" style="width: 60px; height: 60px; border: 1px solid rgba(255, 255, 255, 0.1);">
+                <i class="bi bi-key-fill fs-3 text-white"></i>
+            </div>
+            <h3 class="fw-bold text-white">Forgot Password</h3>
+            <p class="text-muted-custom small">Enter your email to reset your portal password</p>
+        </div>
+
+        <form method="POST">
+            <div class="mb-3">
+                <label class="form-label text-white fw-medium small">Registered Full Name</label>
+                <input
+                    type="text"
+                    name="name"
+                    class="form-control form-control-custom"
+                    placeholder="John Doe"
+                    required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-white fw-medium small">Registered Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    class="form-control form-control-custom"
+                    placeholder="email@university.edu"
+                    required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-white fw-medium small">New Password</label>
+                <input
+                    type="password"
+                    name="password"
+                    class="form-control form-control-custom"
+                    placeholder="Minimum 8 characters"
+                    required>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-white fw-medium small">Confirm New Password</label>
+                <input
+                    type="password"
+                    name="confirm_password"
+                    class="form-control form-control-custom"
+                    placeholder="Confirm password"
+                    required>
+            </div>
+
+            <button
+                type="submit"
+                class="btn btn-light w-100 py-2 fw-bold btn-pill" style="color: #0F172A !important;">
+                Reset Password
+            </button>
+
+            <div class="text-center mt-4">
+                <a href="{{ url_for('login') }}" class="small fw-semibold text-white">
+                    <i class="bi bi-arrow-left-short fs-5 align-middle"></i> Back to Login
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

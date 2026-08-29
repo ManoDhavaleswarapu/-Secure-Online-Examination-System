@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h2>📊 Student Grading Matrix</h2>
+            <p class="text-muted mb-0">Overview of all submitted student exam answer sheets</p>
+        </div>
+        
+        <!-- Search bar -->
+        <div class="position-relative" style="max-width: 320px; width: 100%;">
+            <input
+                type="text"
+                id="searchResult"
+                class="form-control ps-5"
+                placeholder="🔍 Search Student ID...">
+            <i class="bi bi-search position-absolute text-muted" style="left: 1.25rem; top: 50%; transform: translateY(-50%);"></i>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive shadow-sm bg-white mb-4">
+        <table class="table table-hover table-striped mb-0" id="resultsTable">
+            <thead>
+                <tr>
+                    <th style="color: var(--color-primary);">Student ID</th>
+                    <th style="color: var(--color-primary);">Exam ID</th>
+                    <th style="color: var(--color-primary);">Score Obtained</th>
+                    <th style="color: var(--color-primary);">Grade Percentage</th>
+                    <th style="color: var(--color-primary);">Outcome Status</th>
+                    <th style="color: var(--color-primary);">Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in results %}
+                <tr class="result-row">
+                    <td class="fw-semibold">Student #{{ r.student_id }}</td>
+                    <td>Exam #{{ r.exam_id }}</td>
+                    <td>{{ r.marks }}</td>
+                    <td class="fw-bold">{{ "%.2f"|format(r.percentage) }}%</td>
+                    <td>
+                        {% if r.status == "PASS" %}
+                        <span class="badge bg-success">PASS</span>
+                        {% else %}
+                        <span class="badge bg-danger">FAIL</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ r.submitted_at.strftime('%Y-%m-%d %I:%M %p') if r.submitted_at else 'N/A' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        No student grade reports have been submitted.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.getElementById("searchResult").addEventListener("keyup", function() {
+    let filterVal = this.value.toLowerCase();
+    let rows = document.querySelectorAll(".result-row");
+    
+    rows.forEach(function(row) {
+        let text = row.innerText.toLowerCase();
+        if (text.includes(filterVal)) {
+            row.style.display = "";
+        } else {
+            row.style.display = "none";
+        }
+    });
+});
+</script>
+{% endblock %}

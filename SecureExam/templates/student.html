@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - SecureExam{% endblock %}
+
+{% block content %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h1 class="fw-bold mb-1 text-dark">Student Portal</h1>
+        <p class="text-muted">Register your biometric identity, view upcoming exams, and check your performance results.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Identity Registration -->
+    <div class="col-md-5">
+        <div class="card form-card mb-4">
+            <div class="card-body">
+                <h3 class="card-title mb-3">Biometric Registration</h3>
+                
+                {% if face_registered %}
+                    <div class="alert alert-success d-flex align-items-center border-0 mb-4" role="alert">
+                        <i class="fa-solid fa-circle-check fa-lg me-2"></i>
+                        <div>
+                            <strong>Biometric profile exists!</strong> Your face has been successfully registered and encoded.
+                        </div>
+                    </div>
+                    <p class="text-muted small">If your physical appearance has changed significantly, you can update your registration photo below.</p>
+                    <button class="btn btn-secondary w-100" id="show-camera-btn">
+                        <i class="fa-solid fa-camera-rotate me-1"></i> Re-Register Face Identity
+                    </button>
+                {% else %}
+                    <div class="alert alert-warning d-flex align-items-center border-0 mb-4" role="alert">
+                        <i class="fa-solid fa-triangle-exclamation fa-lg me-2"></i>
+                        <div>
+                            <strong>Registration Required!</strong> You must register your face identity before you can take any online exams.
+                        </div>
+                    </div>
+                    <button class="btn btn-primary w-100" id="show-camera-btn">
+                        <i class="fa-solid fa-camera me-1"></i> Register Face Identity
+                    </button>
+                {% endif %}
+
+                <!-- Camera capture UI (Initially Hidden) -->
+                <div id="camera-section" class="mt-4" style="display: none;">
+                    <div class="webcam-container mb-3">
+                        <video id="webcam" class="webcam-video" autoplay playsinline muted></video>
+                        <canvas id="photo-canvas" style="display: none;"></canvas>
+                        <div class="webcam-overlay">
+                            <i class="fa-solid fa-video me-1"></i> Live Stream
+                        </div>
+                    </div>
+                    
+                    <form id="face-reg-form" action="{{ url_for('register_face') }}" method="POST">
+                        <input type="hidden" id="face-image-data" name="image_data">
+                        <button type="button" class="btn btn-primary w-100 mb-2" id="capture-face-btn">
+                            <i class="fa-solid fa-circle-dot me-1"></i> Capture Photo & Save
+                        </button>
+                        <button type="button" class="btn btn-secondary w-100" id="cancel-camera-btn">
+                            Cancel
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Profile Card -->
+        <div class="card p-2 text-white">
+            <div class="card-body">
+                <h4 class="card-title text-light mb-3">Student Details</h4>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>Name</span>
+                        <strong>{{ current_user.name }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>Email</span>
+                        <strong>{{ current_user.email }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>Department</span>
+                        <strong>{{ current_user.student_profile.department }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>Academic Year</span>
+                        <strong>Year {{ current_user.student_profile.year }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Exams & History -->
+    <div class="col-md-7">
+        <!-- Available Exams -->
+        <div class="card form-card mb-4">
+            <div class="card-body">
+                <h3 class="card-title mb-4">Available Exams</h3>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Exam Info</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in active_exams %}
+                            {% set attempt = attempts[exam.exam_id] %}
+                            {% set status = exam_statuses[exam.exam_id] %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <div class="fw-bold text-primary">{{ exam.title }}</div>
+                                        {% if exam.camera_required %}
+                                            <span class="badge bg-light text-primary border border-primary d-inline-flex align-items-center" style="font-size: 0.7rem;"><i class="fa-solid fa-video me-1"></i>Camera Active</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-secondary border border-secondary d-inline-flex align-items-center" style="font-size: 0.7rem;"><i class="fa-solid fa-video-slash me-1"></i>No Camera</span>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">
+                                        Sub: {{ exam.subject }} | Duration: {{ exam.duration }}m<br>
+                                        Date: {{ exam.date }} at {{ exam.start_time }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if attempt %}
+                                        <span class="badge border border-primary text-primary bg-transparent px-3 py-2 fw-semibold d-inline-flex align-items-center">
+                                            <i class="fa-solid fa-check me-1"></i> Submitted
+                                        </span>
+                                    {% elif status == 'Upcoming' %}
+                                        <span class="badge bg-warning text-dark px-3 py-2 fw-semibold d-inline-flex align-items-center"><i class="fa-solid fa-lock me-1"></i>Upcoming</span>
+                                    {% elif status == 'Active' %}
+                                        <span class="badge bg-success text-light px-3 py-2 fw-semibold d-inline-flex align-items-center"><i class="fa-solid fa-circle-play me-1"></i>Active Now</span>
+                                    {% else %}
+                                        <span class="badge bg-danger text-light px-3 py-2 fw-semibold d-inline-flex align-items-center"><i class="fa-solid fa-circle-xmark me-1"></i>Expired</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if attempt %}
+                                        <button class="btn btn-secondary btn-sm px-3 py-2 fw-semibold" disabled>
+                                            <i class="fa-solid fa-check me-1"></i> Done
+                                        </button>
+                                    {% elif status == 'Upcoming' %}
+                                        <button class="btn btn-secondary btn-sm px-3 py-2 fw-semibold" disabled title="Exam hasn't started yet">
+                                            <i class="fa-solid fa-lock me-1"></i> Locked
+                                        </button>
+                                    {% elif status == 'Expired' %}
+                                        <button class="btn btn-outline-danger btn-sm px-3 py-2 fw-semibold" disabled title="Exam has expired">
+                                            <i class="fa-solid fa-circle-xmark me-1"></i> Expired
+                                        </button>
+                                    {% elif exam.camera_required %}
+                                        {% if not face_registered %}
+                                            <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold" disabled title="Register face first">
+                                                <i class="fa-solid fa-lock me-1"></i> Locked
+                                            </button>
+                                        {% else %}
+                                            <button class="btn btn-primary btn-sm px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#verifyFaceModal" data-exam-id="{{ exam.exam_id }}" data-exam-title="{{ exam.title }}">
+                                                Take Exam <i class="fa-solid fa-chevron-right ms-1"></i>
+                                            </button>
+                                        {% endif %}
+                                    {% else %}
+                                        <a href="{{ url_for('take_exam', exam_id=exam.exam_id) }}" class="btn btn-primary btn-sm px-3 py-2 fw-semibold">
+                                            Take Exam <i class="fa-solid fa-chevron-right ms-1"></i>
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-calendar-xmark fa-2x mb-2 d-block"></i> No active exams available.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Past Results Summary -->
+        <div class="card form-card">
+            <div class="card-body">
+                <h3 class="card-title mb-4">My Results</h3>
+                <div class="list-group list-group-flush">
+                    {% for result in past_results %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ result.exam.title }}</h6>
+                                <small class="text-muted">Submitted on: {{ result.exam.date }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-primary">{{ result.marks }} marks ({{ result.percentage }}%)</div>
+                                <span class="badge {% if result.status == 'Pass' %}bg-success{% else %}bg-danger{% endif %} text-light">
+                                    {{ result.status }}
+                                </span>
+                                <a href="{{ url_for('exam_result', exam_id=result.exam_id) }}" class="btn btn-sm btn-link text-primary ms-2 p-0 fw-bold text-decoration-none">
+                                    Details <i class="fa-solid fa-angle-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-3 text-muted">
+                            No exam results available.
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Single Face Verification Modal before starting Exam -->
+<div class="modal fade" id="verifyFaceModal" tabindex="-1" aria-labelledby="verifyFaceLabel" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0" style="background-color: var(--bg-color); border-radius: 16px;">
+            <div class="modal-header border-bottom-0 pb-0" style="padding: 24px 24px 0 24px;">
+                <h5 class="modal-title fw-bold text-primary" id="verifyFaceLabel">
+                    <i class="fa-solid fa-circle-user me-2"></i>Biometric Verification
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" onclick="stopWebcam();"></button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <p class="text-muted">Before entering <strong id="modal-exam-title"></strong>, please look directly at the webcam and click verify to confirm your identity.</p>
+                
+                <div class="webcam-container mb-3" style="max-width: 400px; margin: 0 auto;">
+                    <video id="verify-webcam" class="webcam-video" autoplay playsinline muted></video>
+                    <canvas id="verify-canvas" style="display: none;"></canvas>
+                    <div class="webcam-overlay">
+                        <i class="fa-solid fa-video me-1"></i> Verification Scanner
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0 justify-content-center" style="padding: 0 24px 24px 24px;">
+                <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal" onclick="stopWebcam();">Cancel</button>
+                <button type="button" class="btn btn-primary" id="verify-btn">
+                    Verify Face
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+    document.getElementById('show-camera-btn').addEventListener('click', function() {
+        document.getElementById('camera-section').style.display = 'block';
+        this.style.display = 'none';
+        initFaceRegistration('webcam', 'photo-canvas', 'capture-face-btn', 'face-reg-form', 'face-image-data');
+    });
+
+    document.getElementById('cancel-camera-btn').addEventListener('click', function() {
+        stopWebcam();
+        document.getElementById('camera-section').style.display = 'none';
+        document.getElementById('show-camera-btn').style.display = 'block';
+    });
+</script>
+{% endblock %}

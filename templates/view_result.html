@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-2" style="max-width: 650px;">
+    <!-- Card -->
+    <div class="card shadow-lg border border-light animate-fade-in">
+        <div class="card-body p-4">
+            
+            <!-- Icon & Header -->
+            <div class="text-center mb-4">
+                {% if result.status == "PASS" %}
+                <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success rounded-circle p-3 mb-2" style="width: 60px; height: 60px;">
+                    <i class="bi bi-patch-check-fill fs-3"></i>
+                </div>
+                <h3 class="fw-bold text-success">Congratulations! Passed</h3>
+                <p class="text-muted small">You have successfully met the exam requirements</p>
+                {% else %}
+                <div class="d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger rounded-circle p-3 mb-2" style="width: 60px; height: 60px;">
+                    <i class="bi bi-x-circle-fill fs-3"></i>
+                </div>
+                <h3 class="fw-bold text-danger">Exam Unsuccessful</h3>
+                <p class="text-muted small">Your score fell below the passing threshold</p>
+                {% endif %}
+            </div>
+            
+            <!-- Result Table -->
+            <div class="table-responsive shadow-sm bg-white mb-4">
+                <table class="table mb-0">
+                    <tbody>
+                        <tr>
+                            <td class="fw-semibold text-muted" style="width: 180px;">Exam Title</td>
+                            <td class="fw-medium text-dark">{{ exam.title }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold text-muted">Subject / Course</td>
+                            <td class="fw-medium text-dark">{{ exam.subject }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold text-muted">Marks Obtained</td>
+                            <td class="fw-bold text-secondary-emphasis">{{ result.marks }} / {{ result.total_questions }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold text-muted">Grade Percentage</td>
+                            <td class="fw-bold text-primary">{{ "%.2f"|format(result.percentage) }}%</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold text-muted">Result Status</td>
+                            <td>
+                                {% if result.status == "PASS" %}
+                                <span class="badge bg-success">PASS</span>
+                                {% else %}
+                                <span class="badge bg-danger">FAIL</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Main Actions -->
+            <div class="d-grid gap-2">
+                {% if result.status == "PASS" %}
+                <a href="{{ url_for('certificate', exam_id=result.exam_id) }}" class="btn btn-success py-2">
+                    <i class="bi bi-award"></i> View Certificate
+                </a>
+                {% endif %}
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-secondary w-50 py-2">
+                        <i class="bi bi-printer"></i> Print Grade
+                    </button>
+                    <a href="{{ url_for('download_result', result_id=result.id) }}" class="btn btn-outline-danger w-50 py-2">
+                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                    </a>
+                </div>
+                <a href="{{ url_for('student_dashboard') }}" class="btn btn-primary py-2 mt-2">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
